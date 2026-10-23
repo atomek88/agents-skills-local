@@ -53,7 +53,7 @@ const S = {
 };
 if (json) { console.log(JSON.stringify(S, null, 2)); process.exit(0); }
 const row = (k, v) => `| ${k} | ${v} |`;
-console.log(`### Measured · ${S.page}`, "", "| Measure | Value |", "|---|---|",
+console.log([`### Measured · ${S.page}`, "", "| Measure | Value |", "|---|---|",
   row("states / stubs", `${S.states} / ${S.stubs}`), row("scenarios / steps", `${S.scenarios} / ${S.scenarioSteps}`),
   row("visuals", `${S.visuals.graphs} graphs · ${S.visuals.charts} charts · ${S.visuals.zooms} zoom levels · ${S.visuals.codes} code`),
   row("params / presets", `${S.params} / ${S.presets}`), row("checks", `${S.checks.total} (${S.checks.failing} failing)`),
@@ -62,4 +62,4 @@ console.log(`### Measured · ${S.page}`, "", "| Measure | Value |", "|---|---|",
   row("crawl", S.crawl ? `${S.crawl.reached}/${S.crawl.states} states reached · ${S.crawl.clicks} clicks · ${S.crawl.problems} problems` : "n/a"),
   row("shape slots filled", S.shape || "none"),
   row("template residue", residue ? `${residue.linesKept} of ${residue.templateLines} template lines kept · ids shared: ${residue.idsShared.join(", ") || "none"}` : "n/a (page source not found)"),
-  row("API used", api.length ? `${api.length}: ${api.join(" ")}` : "n/a"));
+  row("API used", api.length ? `${api.length}: ${api.join(" ")}` : "n/a")].join("\n"));
