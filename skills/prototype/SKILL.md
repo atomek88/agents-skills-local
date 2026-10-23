@@ -1,6 +1,6 @@
 ---
 name: prototype
-description: Builds a throwaway, clickable HTML prototype of a solution before real code is written — mobile/web screen maps and flows, backend request and data-flow simulations, data-pipeline DAGs with schemas and sample rows, and state machines — verified by an automatic click-through. Use when the user wants to prototype, mock up, wireframe, map screens or routes, visualize an architecture, pipeline, DAG or sequence, simulate how a request or data moves, or sanity-check logic. Starts from an exploration's shape.json when one exists (see the gedanken skill for problems not yet understood). Built so prototype-harvest can distill it into an evidence pack.
+description: Builds a throwaway, clickable HTML prototype of a solution before real code is written — mobile/web screen maps and flows, backend request and data-flow simulations, data-pipeline DAGs with schemas and sample rows, and state machines — verified by an automatic click-through. Use when WHAT to build is already known (its screens, endpoints, tables or states are named somewhere) and the user wants to see it: prototype, mock up, wireframe, map screens or routes, walk a request or rows through an architecture, pipeline or DAG, or check a state machine on awkward cases. If how it should work is still unknown or contested, the gedanken skill comes first and hands over a shape.json. Built so prototype-harvest can distill it into an evidence pack.
 ---
 
 # Prototype
@@ -23,16 +23,9 @@ A prototype is **throwaway code that answers a question about the solution**: wh
 
 **0. Triage.** If how the solution should work is still unknown or contested ("which approach", "what happens if", unfamiliar mechanics, several viable designs), run the **gedanken** skill first and say so in one line. If `docs/prototypes/<topic>/gedanken/shape.json` exists, start from it. Otherwise proceed: the solution's shape is known when its screens, endpoints or tables are already named somewhere.
 
-**With an Anaxi item, let its gaps pick the work.** Run `anaxi-check nudges @item` (`node <anaxi>/tools/anaxi-check.mjs`). If it isn't installed, read the levels on the shape's open questions and the item's unchecked boxes instead. Build only what answers the open questions:
+**With an Anaxi item**, let its gaps pick the work (optional): [references/anaxi.md](references/anaxi.md).
 
-| Anaxi says | Build |
-|---|---|
-| D1.behavior / D1.acceptance missing | `screens` prototype (flows, fixtures for edge cases); acceptance.md feeds D1.acceptance |
-| D2.shape / D2.decisions missing and Certainty scored 2 (guessed) | **gedanken**: compare candidates; a simulation can drop Certainty to 1 and lower the target |
-| D3.contracts / D3.failure missing | `service` or `pipeline` prototype: routes, entities, failure scenarios |
-| item at its target (🎯) | nothing: don't prototype what's already designed enough |
-
-**1. State the question.** One sentence, from the user's words. It goes in `P.init({ question })`; add `anaxi: "@item"` if the work belongs to an Anaxi item.
+**1. State the question.** One sentence, from the user's words. It goes in `P.init({ question })`; add `anaxi: "@item"` if the project uses Anaxi (see the reference above).
 
 **2. Pick the starter.** One per page; one topic may hold several pages (a mobile app with an event-sourced backend = `screens` + `service`, next to the exploration's `gedanken.html`).
 
@@ -55,7 +48,7 @@ These are starting points, not walls. Any page can add the kit's other views: zo
 
 **7. Hand over.** Give the path (double-click opens it; works from `file://`), the variant keys, every decision you made without the user (also recorded with `P.decision(text, "assumed")`), and 2–4 concrete review questions.
 
-**8. Iterate, then harvest.** Settled answers go in `P.decision`, open ones in `P.question(text, { level: "D3" })`. Answer a question inherited from the exploration with `P.answer(id, text)`; the ids are listed at the top of `shape.<page>.js`, and the topic digest closes it. When the question is answered, use **prototype-harvest**.
+**8. Iterate, then harvest.** Settled answers go in `P.decision`, open ones in `P.question(text, { level: "D3" })` (level optional). Answer a question inherited from the exploration with `P.answer(id, text)`; the ids are listed at the top of `shape.<page>.js`, and the topic digest closes it. When the question is answered, use **prototype-harvest**.
 
 ## The contract (harvest depends on it)
 

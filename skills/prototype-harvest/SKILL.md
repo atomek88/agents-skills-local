@@ -47,7 +47,7 @@ node ~/.claude/skills/prototype-harvest/scripts/harvest.mjs docs/prototypes/<top
 - `acceptance.md`: one checkbox per captured view, plus "must answer before build" for every open question and unconfirmed assumption.
 
 - Topic `anaxi.md`: decisions from every page grouped by Anaxi level, model checks, and one checklist where a question answered on any page (`P.answer`) is ticked with its answer. Each line ends with a stable id (`<!-- q:… -->` question, `<!-- a:… -->` assumption; Anaxi ignores the comment). On a re-harvest, **Since the last harvest** lists what moved (new, answered, reopened, dropped), so an Anaxi writer updates the item line by line instead of re-pasting. Start here.
-- Page `anaxi.md`: the same evidence per page, sorted by Anaxi core question (D0.why … D3.failure), a Certainty note when simulations exist, and open questions and assumptions as a ready-to-paste `- [ ] D3 · …` checklist. The Anaxi skill links it from the item's canvas and promotes what decisions rely on; harvest never edits Anaxi docs.
+- Page `anaxi.md`: the same evidence per page, sorted by Anaxi core question (D0.why … D3.failure), a Certainty note when simulations exist, and open questions and assumptions as a ready-to-paste `- [ ] D3 · …` checklist. How it feeds an Anaxi item, and what to do without Anaxi: [anaxi.md](../prototype/references/anaxi.md). Harvest never edits spec documents.
 - `charts/*.vl.json`: Vega-Lite specs as data. `shape.json` (explorations): the chosen approach, for `new.sh --from`.
 
 All of these are regenerated on every run, so never hand-edit them.

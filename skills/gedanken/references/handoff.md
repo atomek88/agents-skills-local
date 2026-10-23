@@ -1,4 +1,4 @@
-# Handoff: shape.json, prototype, evidence, Anaxi
+# Handoff: shape.json, prototype, evidence
 
 ## The shape
 
@@ -28,6 +28,6 @@ Each page gets its own `shape.<page>.js`: screen states go to the screens page; 
 
 Explorations are harvested like prototypes (prototype-harvest): captures, crawl, catalogue, and `anaxi.md`. One topic folder holds both `gedanken.html` and the solution pages, so a single evidence pack tells the story from problem to solution.
 
-## Anaxi
+## Spec process
 
-If the topic maps to an Anaxi item, link it with `P.init({ anaxi: "@item-id" })` and give open questions their level (`P.question(text, { level: "D2" })`). Harvest's `anaxi.md` sorts the evidence by Anaxi core question, so the Anaxi skill can link it from the item's canvas and promote what decisions rely on. A simulation is the main way gedanken lowers an item's **Certainty** risk score (guessed → inferred), and with it the target depth.
+If the project uses Anaxi, link the page to its item and give questions a level: [anaxi.md](../../prototype/references/anaxi.md). Otherwise nothing more is needed; the evidence pack stands on its own.

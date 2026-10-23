@@ -1,6 +1,6 @@
 ---
 name: gedanken
-description: Makes a problem visible before anything is designed or built — frames it several ways, finds the core tension, then builds a throwaway interactive model in the browser (simulations with parameters and seeded randomness, side-by-side comparison of candidate approaches on identical inputs, zoomable diagrams with overlays, timelines, matrices, flows, code traces, 2D/3D scenes) and ends with the approach that won and its shape. Use when the user wants to understand, simulate, compare approaches, reason about how something would behave, visualize an abstract or unfamiliar problem, or asks "how would this work", "which approach", "what happens if", "why is this slow/unfair/fragile". Feeds the prototype skill (shape.json) and prototype-harvest (evidence pack).
+description: Makes a problem visible before anything is designed or built — frames it several ways, finds the core tension, then builds a throwaway interactive model in the browser (simulations with parameters and seeded randomness, side-by-side comparison of candidate approaches on identical inputs, zoomable diagrams with overlays, timelines, matrices, flows, code traces, 2D/3D scenes) and ends with the approach that won and its shape. Use when HOW something should work is still unknown or contested: the user wants to understand a problem, compare approaches, simulate behaviour, reason about an abstract or unfamiliar mechanism, or asks "how would this work", "which approach", "what happens if", "why is this slow/unfair/fragile". Not for drawing a solution whose screens, endpoints or tables are already named (that is the prototype skill). Feeds prototype (shape.json) and prototype-harvest (evidence pack).
 ---
 
 # Gedanken
@@ -17,7 +17,7 @@ Gedanken, after *Gedankenexperiment* (the thought experiment: imagine a world, r
 | How it should work is unknown or contested; several viable designs; unfamiliar mechanics; "what happens if…" | **gedanken**, then prototype from its `shape.json` |
 | The user only wants to understand something | **gedanken** alone; harvest it as evidence |
 
-State the route in one line and proceed; the user can override. If the topic has an Anaxi item, read `anaxi-check nudges @item` first: gedanken earns its place when D2.shape or D2.decisions is open and the item's Certainty is scored 2 (guessed). Anaxi's `profile: spike` is the natural home for an exploration's item.
+State the route in one line and proceed; the user can override. If the project uses Anaxi and the topic has an item, let its gaps decide: [references/anaxi.md](../prototype/references/anaxi.md).
 
 ## Workflow
 
@@ -53,7 +53,7 @@ Pick representations with [references/representations.md](references/representat
 
 **7. Decide and hand over.**
 - Record the verdict with `P.decision(...)` and anything assumed with `P.decision(text, "assumed")`.
-- Record open points with `P.question(text, { level: "D2" })`, using the Anaxi level each one blocks.
+- Record open points with `P.question(text, { level: "D2" })`; the level is optional (Anaxi projects, see the reference above).
 - Declare `P.shape({ approach, rejected, graphs, entities, routes, states })`. Fill only the slots the exploration actually discovered; empty is honest. This becomes `shape.json`; see [references/handoff.md](references/handoff.md).
 - Hand over: the page path, the verdict in one sentence, the evidence for it (which view, which preset), what the model does **not** cover, and the next step (prototype from the shape, or harvest as evidence).
 

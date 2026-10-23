@@ -26,6 +26,13 @@ both use the ontology and feed it.
 | `carpe-diem/NEXT.md` §2 | Carpe's older product micro-framework (`screens/proto`, themes) | Product work, not this collection. Overlaps only in method. |
 | [DESIGN.md](DESIGN.md) "Known limits" | Layout and capture limits | Folded into phase 4. |
 
+## Notes from the 0.3.0 review (2026-10-23)
+
+- **Reading cost.** Before its first line of code an agent loads SKILL.md, `kit-api.md`, a starter guide and a template: about 1,000 lines, ~15k tokens. Accepted for now. Watch it in the friction log; the fix, if needed, is a one-screen cheat-sheet with the full API behind it.
+- **Kit breadth is a feature.** The kit exists so that any topic (screens, services, pipelines, abstract mechanisms, code paths, 2D/3D scenes) can be digested and shown; that is the point of the vendored libraries and the many views. Harvest's manifest already says what each page used, so usage per feature is cheap to count: that is for knowing what agents reach for and where guides are missing, not a reason to cut.
+- **Anaxi text** moved out of the three SKILL.md files into one reference (`prototype/references/anaxi.md`); descriptions sharpened so gedanken = "how it should work is unknown", prototype = "what it is is known, see it".
+- **Thinking quality** is measured with [RUBRIC.md](RUBRIC.md) and `scripts/score.mjs`; see Phase 1.
+
 ## Phase 0 — a home with version history (done 2026-10-23)
 
 - The collection is **mindseye**: `~/Professional/mindseye/`, a git repo shaped like a Claude Code plugin
@@ -48,10 +55,9 @@ Improvement so far came from fresh-agent test rounds that I set up by hand. Make
 - **Benchmark set.** About eight fixed prompts across problem natures: Carpe nudge timing (calibrated), "checkout
   feels slow", queue fairness, a data backfill, a mobile onboarding flow, "explain eventual consistency", a
   metaphor-led one ("our release process feels like a traffic jam"), and one with no right answer.
-- **Rubric.** For each run: at least 3 distinct framings? Did a view answer each brief question? Were any views
-  invented beyond the vocabulary? Do `P.check` invariants exist and pass? Was capture clean? Was the verdict
-  traceable to a preset? Score with fresh agents. Once the skills are a plugin, run it as a `claude plugin eval`
-  suite, so a skill edit that lowers the score shows up as a regression.
+- **Rubric** ([RUBRIC.md](RUBRIC.md)): mechanical measures from the manifest (`scripts/score.mjs`) plus judged criteria
+  scored by a fresh reviewer agent with one line of evidence each. Runs without the plugin today; once the skills are a
+  plugin, the same rubric becomes a `claude plugin eval` suite, so a skill edit that lowers the score shows up as a regression.
 
 ## Phase 2 — the ontology, codified
 
