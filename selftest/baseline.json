@@ -1,0 +1,52 @@
+{
+  "st-gedanken/gedanken": {
+    "states": 6,
+    "scenarios": 1,
+    "visuals": 3,
+    "captures": 19,
+    "checks": 2,
+    "reached": 6,
+    "problems": 0,
+    "errors": 0
+  },
+  "st-logic/index": {
+    "states": 1,
+    "scenarios": 2,
+    "visuals": 1,
+    "captures": 10,
+    "checks": 0,
+    "reached": 1,
+    "problems": 0,
+    "errors": 0
+  },
+  "st-pipeline/index": {
+    "states": 2,
+    "scenarios": 2,
+    "visuals": 1,
+    "captures": 13,
+    "checks": 0,
+    "reached": 1,
+    "problems": 0,
+    "errors": 0
+  },
+  "st-screens/index": {
+    "states": 8,
+    "scenarios": 0,
+    "visuals": 0,
+    "captures": 10,
+    "checks": 0,
+    "reached": 7,
+    "problems": 0,
+    "errors": 0
+  },
+  "st-service/index": {
+    "states": 3,
+    "scenarios": 2,
+    "visuals": 2,
+    "captures": 15,
+    "checks": 0,
+    "reached": 1,
+    "problems": 0,
+    "errors": 0
+  }
+}

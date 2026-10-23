@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- PROTOTYPE (throwaway) · lens: pipeline · scaffolded by prototype/scripts/new.sh — replace the example with the real pipeline. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__TITLE__</title>
+  <link rel="stylesheet" href="kit/kit.css">
+  <!--VENDOR-->
+</head>
+<body>
+<script src="kit/kit.js"></script>
+<script>
+P.init({
+  title: "__TITLE__",
+  lens: "pipeline",
+  question: "What does each stage take in and emit, and what happens on late or bad data?",
+});
+</script>
+<script src="kit/graph.js"></script>
+<!--SHAPE-->
+<script>
+/* ---------- the DAG ---------- */
+P.graph("dag", {
+  title: "Daily orders pipeline",
+  nodes: [
+    { id: "raw", label: "raw_orders", sub: "S3 · JSONL · hourly", kind: "source" },
+    { id: "clean", label: "clean", sub: "dedupe · cast · validate", kind: "transform" },
+    { id: "dlq", label: "quarantine", sub: "rejected rows", kind: "sink" },
+    { id: "fx", label: "fx_rates", sub: "daily", kind: "source" },
+    { id: "enrich", label: "enrich", sub: "join fx → EUR", kind: "transform" },
+    { id: "fact", label: "fct_orders", sub: "warehouse", kind: "store" },
+    { id: "daily", label: "agg_daily", sub: "revenue by day", kind: "store" },
+    { id: "bi", label: "Dashboard", kind: "external" },
+  ],
+  edges: [
+    { from: "raw", to: "clean" }, { from: "clean", to: "dlq", label: "invalid" }, { from: "clean", to: "enrich", label: "valid" },
+    { from: "fx", to: "enrich" }, { from: "enrich", to: "fact", label: "MERGE on order_id", kind: "data" }, { from: "fact", to: "daily" }, { from: "daily", to: "bi" },
+  ],
+});
+
+P.entity("raw_orders", { desc: "landing, untyped", fields: [["order_id", "string"], ["amount", "string", "may be '12,50'"], ["currency", "string"], ["ts", "string", "ISO or epoch"]] });
+P.entity("fct_orders", { desc: "1 row / order", fields: [["order_id", "string", "", "pk"], ["amount_eur", "decimal(12,2)"], ["order_date", "date", "partition", "idx"], ["loaded_at", "timestamp"]] });
+P.entity("agg_daily", { desc: "1 row / day", fields: [["order_date", "date", "", "pk"], ["orders", "int"], ["revenue_eur", "decimal(14,2)"]] });
+
+/* ---------- overview ---------- */
+P.state("dag", { title: "DAG", group: "Overview", render: () => `
+  <h1>Daily orders pipeline</h1><p class="pk-lede">Sources (green) → transforms (blue) → stores (purple). Purple edges carry the merge key.</p><div id="g"></div>`,
+  after: (ctx) => Graph.render(ctx.el.querySelector("#g"), "dag") });
+P.state("schemas", { title: "Schemas", group: "Overview", render: () => `<h1>Schemas</h1><p class="pk-lede">Landing → fact → aggregate.</p>${Kit.schemas()}` });
+
+/* ---------- simulation: rows moving stage by stage ---------- */
+const RAW = [
+  { order_id: "1", amount: "12,50", currency: "EUR", ts: "2026-10-01T09:00Z" },
+  { order_id: "2", amount: "20", currency: "USD", ts: "1696150800" },
+  { order_id: "2", amount: "20", currency: "USD", ts: "1696150800" },
+  { order_id: "3", amount: "", currency: "EUR", ts: "2026-10-01T11:00Z" },
+];
+P.scenario("run", {
+  title: "One hourly run",
+  desc: "Four raw rows: one duplicate, one with no amount. Watch them split.",
+  init: () => ({ clean: [], dlq: [], fact: [] }),
+  steps: [
+    { label: "Land raw file", focus: ["raw"], rows: RAW, rowsTitle: "raw_orders (4 rows)" },
+    { label: "Clean: dedupe + validate", hop: ["raw", "clean"], apply: (m) => ({ ...m, clean: [{ order_id: "1", amount: 12.5, currency: "EUR" }, { order_id: "2", amount: 20, currency: "USD" }] }),
+      rows: [{ order_id: "1", amount: 12.5, currency: "EUR" }, { order_id: "2", amount: 20, currency: "USD" }], rowsTitle: "clean output (2 rows)", note: "Duplicate of #2 dropped." },
+    { label: "Reject bad row", hop: ["clean", "dlq"], apply: (m) => ({ ...m, dlq: [{ order_id: "3", reason: "amount missing" }] }), rows: [{ order_id: "3", reason: "amount missing" }], rowsTitle: "quarantine" },
+    { label: "Enrich with FX", hop: ["fx", "enrich"], rows: [{ order_id: "1", amount_eur: 12.5 }, { order_id: "2", amount_eur: 18.4 }], rowsTitle: "enriched", note: "USD → EUR at 0.92." },
+    { label: "MERGE into fact", hop: ["enrich", "fact"], entity: "fct_orders", apply: (m) => ({ ...m, fact: [{ order_id: "1", amount_eur: 12.5 }, { order_id: "2", amount_eur: 18.4 }] }) },
+    { label: "Recompute daily aggregate", hop: ["fact", "daily"], rows: [{ order_date: "2026-10-01", orders: 2, revenue_eur: 30.9 }], rowsTitle: "agg_daily", mark: () => "new" },
+  ],
+  ...Graph.stepView("dag", { badges: (ctx) => ({ ...(ctx.model.dlq.length && { dlq: `${ctx.model.dlq.length} rejected` }), ...(ctx.model.fact.length && { fact: `${ctx.model.fact.length} rows` }) }) }),
+});
+P.scenario("late", {
+  title: "Late-arriving row",
+  desc: "A row for yesterday lands today. Does the aggregate fix itself?",
+  steps: [
+    { label: "Late row lands", focus: ["raw"], rows: [{ order_id: "9", amount: "5", currency: "EUR", ts: "2026-09-30T23:58Z" }] },
+    { label: "MERGE upserts by order_id", hop: ["enrich", "fact"], note: "Idempotent — re-runs are safe." },
+    { label: "Aggregate must recompute 2026-09-30", hop: ["fact", "daily"], rows: [{ order_date: "2026-09-30", orders: 41, revenue_eur: 812.2 }], mark: () => "new", note: "Needs a lookback window, not just today's partition." },
+  ],
+  ...Graph.stepView("dag"),
+});
+
+P.decision("fct_orders is MERGE-on-key, so reruns are idempotent");
+P.question("Lookback window for agg_daily: 2 days or 7?");
+
+P.start();
+</script>
+</body>
+</html>

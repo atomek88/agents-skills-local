@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- PROTOTYPE (throwaway) · lens: logic · scaffolded by prototype/scripts/new.sh — replace the example with the real model. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__TITLE__</title>
+  <link rel="stylesheet" href="kit/kit.css">
+  <!--VENDOR-->
+  <style>
+    .lg-state { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 18px; }
+    .lg-field { background: var(--pk-fill); border-radius: 12px; padding: 10px 12px; }
+    .lg-field small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--pk-ink-3); }
+    .lg-field b { font-size: 18px; }
+    .lg-field.changed { background: var(--pk-accent-soft); }
+    .lg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .lg-actions button { background: var(--pk-ink); color: #fff; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 14px; }
+    .lg-actions button:disabled { opacity: .3; }
+    .lg-illegal { color: var(--pk-bad); font-size: 13px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<script src="kit/kit.js"></script>
+<script>
+P.init({
+  title: "__TITLE__",
+  lens: "logic",
+  question: "Does this state machine handle the awkward cases?",
+});
+</script>
+<script src="kit/graph.js"></script>
+<!--SHAPE-->
+<script>
+/* ===== THE LOGIC — pure, liftable into the real codebase. No DOM in here. ===== */
+const Logic = (() => {
+  const T = { planned: ["start", "skip"], active: ["finish", "pause", "skip"], paused: ["resume", "skip"], done: ["reopen"], skipped: ["reopen"] };
+  const NEXT = { start: "active", pause: "paused", resume: "active", finish: "done", skip: "skipped", reopen: "planned" };
+  return {
+    initial: () => ({ status: "planned", history: [] }),
+    can: (s, action) => (T[s.status] || []).includes(action),
+    reduce(s, action) {
+      if (!this.can(s, action)) return { ...s, error: `“${action}” isn't allowed while ${s.status}` };
+      return { status: NEXT[action], history: [...s.history, action], error: null };
+    },
+    actions: Object.keys(NEXT),
+  };
+})();
+P.model = Logic.initial();
+P.graph("machine", {
+  title: "Lifecycle", nodes: ["planned", "active", "paused", "done", "skipped"].map((id) => ({ id, label: id, kind: id === "done" ? "sink" : id === "planned" ? "source" : "transform" })),
+  edges: [["planned", "active", "start"], ["active", "paused", "pause"], ["paused", "active", "resume"], ["active", "done", "finish"], ["planned", "skipped", "skip"], ["active", "skipped", "skip"], ["done", "planned", "reopen"]].map(([from, to, label]) => ({ from, to, label })),
+});
+
+/* ===== the page: a thin shell over Logic ===== */
+const view = (s, prev = {}) => `
+  <div class="lg-state">
+    <div class="lg-field ${prev.status && prev.status !== s.status ? "changed" : ""}"><small>Status</small><b>${s.status}</b></div>
+    <div class="lg-field"><small>Steps taken</small><b>${s.history.length}</b></div>
+  </div>
+  ${s.error ? `<div class="lg-illegal">✕ ${Kit.esc(s.error)}</div>` : ""}`;
+
+P.action("do", (m, a) => { const next = Logic.reduce(m, a); Object.assign(m, next); });
+P.action("reset", (m) => Object.assign(m, Logic.initial()));
+P.state("play", { title: "Free play", group: "Model", render: ({ model }) => `
+  <h1>Free play</h1><p class="pk-lede">Press anything, in any order. Illegal moves are refused, not hidden.</p>
+  ${view(model)}
+  <div class="lg-actions">${Logic.actions.map((a) => `<button data-act="do:${a}" style="${Logic.can(model, a) ? "" : "opacity:.4"}">${a}</button>`).join("")}
+  <button data-act="reset" style="background:var(--pk-fill);color:var(--pk-ink)">⟲ reset</button></div>
+  <div id="g" style="margin-top:22px"></div>`,
+  after: (ctx) => Graph.render(ctx.el.querySelector("#g"), "machine", { focus: [ctx.model.status] }) });
+
+const walk = (actions) => actions.map((a) => ({ label: a, apply: (m) => Logic.reduce(m, a) }));
+const scenarioView = {
+  render: (ctx) => `${view(ctx.model, ctx.prev)}<div id="g"></div>`,
+  after: (ctx) => Graph.render(ctx.el.querySelector("#g"), "machine", { focus: [ctx.model.status] }),
+};
+P.scenario("happy", { title: "Happy path", desc: "Start, pause, resume, finish.", init: Logic.initial, steps: walk(["start", "pause", "resume", "finish"]), ...scenarioView });
+P.scenario("illegal", { title: "Illegal move", desc: "Finish something that was never started. Should be refused.", init: Logic.initial, steps: walk(["finish", "start", "finish"]), ...scenarioView });
+
+P.question("Should 'skip' be allowed from paused?");
+P.start();
+</script>
+</body>
+</html>

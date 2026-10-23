@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- PROTOTYPE (throwaway) · lens: screens · scaffolded by prototype/scripts/new.sh — replace the example with the real screens. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+  <title>__TITLE__</title>
+  <link rel="stylesheet" href="kit/kit.css">
+  <!--VENDOR-->
+  <link rel="stylesheet" href="kit/screens.css">
+</head>
+<body>
+<script src="kit/kit.js"></script>
+<script>
+P.init({
+  title: "__TITLE__",
+  lens: "screens",
+  question: "Where does every screen live, how is it reached, and which home layout works?",
+  frame: "iphone",              // iphone | android | browser | desktop
+  home: "home",                 // base screen for sheet captures + back-from-empty
+  variants: { A: "List + tab bar", B: "Hero card + tiles" },
+  variantLabel: "HOME",
+  model: () => ({ done: {}, notify: true }),
+});
+</script>
+<script src="kit/screens.js"></script>
+<!--SHAPE-->
+<script>
+const { go, nav, sheetHead, row, list, stub } = UI;
+
+/* ---------- actions (in-place, no navigation) ---------- */
+P.action("toggle", (m, id) => (m.done[id] = !m.done[id]));
+P.action("notify", (m) => (m.notify = !m.notify));
+
+/* ---------- screens ---------- */
+P.state("welcome", { title: "Welcome", group: "Auth", render: () => `
+  <div class="pad" style="padding-top:120px">
+    <div style="font-size:36px;font-weight:800">Example</div>
+    <div class="sub" style="margin:8px 0 220px">One line on what this app is.</div>
+    <button class="btn primary" ${go("home", "root", "Get started")}>Get started</button>
+    <button class="btn ghost" ${go("login")}>I have an account</button>
+  </div>` });
+
+P.state("login", { title: "Log in", group: "Auth", render: () => `
+  ${nav("")}<div class="largetitle">Log in</div>
+  <div class="pad"><label class="fieldlabel">Email</label><input class="field" placeholder="you@example.com">
+  <div style="height:20px"></div><button class="btn primary" ${go("home", "root", "Log in")}>Log in</button></div>` });
+
+P.state("home", {
+  title: "Home", group: "Home", variants: true,   // variants:true → captured once per variant
+  notes: "Hub: today's items + doors to every other area.",
+  render: ({ model, variant }) => {
+    const items = ["First thing", "Second thing", "Third thing"].map((t, i) => `
+      <div class="card"><button data-act="toggle:${i}" style="width:24px;height:24px;border-radius:50%;border:2px solid #ccc;${model.done[i] ? "background:var(--pk-ok);border-color:var(--pk-ok)" : ""}"></button>
+      <button style="flex:1" ${go("detail", "sheet", t)}>${t}</button></div>`).join("");
+    if (variant === "A") return `
+      <div style="display:flex;justify-content:space-between;align-items:end;padding:6px 20px 12px"><div class="largetitle" style="margin:0">Today</div>
+        <button class="avatar" ${go("settings", "push", "Avatar → Settings")}>ME</button></div>
+      <div class="pad">${items}</div>
+      <div class="tabbar"><button class="on"><span>●</span>Today</button><button ${go("history")}><span>☰</span>History</button><button ${go("settings")}><span>⚙</span>Settings</button></div>`;
+    return `
+      <div style="margin:8px 14px;background:var(--pk-fill);border-radius:24px;padding:20px;position:relative">
+        <button class="avatar" style="position:absolute;right:14px;top:14px" ${go("settings", "push", "Hero avatar → Settings")}>ME</button>
+        <div class="caps">Today</div><div style="font-size:30px;font-weight:700;margin:6px 0 14px">${Object.values(model.done).filter(Boolean).length} of 3</div>${items}</div>
+      <div class="pad" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">
+        <button class="card" ${go("history", "push", "History tile")}>History</button><button class="card" ${go("detail", "sheet", "Add tile")}>+ Add</button></div>`;
+  },
+});
+
+/* fixture: same screen, different model — makes model-only views URL-addressable + captured */
+P.fixture("home-done", "home", { title: "Home — all done", model: (m) => ({ ...m, done: { 0: true, 1: true, 2: true } }) });
+
+P.state("detail", { title: "Item detail", group: "Sheets", kind: "sheet", half: true, stub: true, render: () => `
+  ${sheetHead("Item")}${stub("Item actions", ["Done · Snooze · Edit", "Who sees it"])}` });
+
+P.state("history", { title: "History", group: "Hub", stub: true, render: () => `
+  ${nav("History")}<div class="largetitle">History</div>${stub("History", ["One line per past day", "Tap → day replay"])}` });
+
+P.state("settings", { title: "Settings", group: "Settings", cls: "grouped", render: ({ model }) => `
+  ${nav("Settings", { back: "Home" })}<div style="height:12px"></div>
+  ${list([row("🔔", "Notifications", { act: "notify", toggle: model.notify }), row("👤", "Account", { to: "history", val: "you@example.com" })], "Preferences")}
+  ${list([row("", "Sign out", { to: "signout", mode: "sheet", danger: true })])}` });
+
+P.state("signout", { title: "Sign out", group: "Settings", kind: "action", over: "settings", render: () => `
+  <div class="group"><div class="msg">Your data stays on this device.</div><button class="danger" ${go("welcome", "root", "Sign out")}>Sign out</button></div>
+  <div class="group"><button class="cancel" ${go("", "back", "Cancel")}>Cancel</button></div>` });
+
+/* ---------- decisions & open questions (shown in panel, harvested into the spec) ---------- */
+P.decision("Settings is a push from the avatar, not a tab");
+P.question("Does History deserve a tab, or a tile on home?");
+
+P.start();
+</script>
+</body>
+</html>

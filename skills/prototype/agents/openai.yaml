@@ -1,0 +1,3 @@
+interface:
+  display_name: "Prototype"
+  short_description: "Throwaway HTML prototypes (screens, service, pipeline, logic, concept) built to be harvested into specs"

@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- PROTOTYPE (throwaway) · lens: service · scaffolded by prototype/scripts/new.sh — replace the example with the real system. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__TITLE__</title>
+  <link rel="stylesheet" href="kit/kit.css">
+  <!--VENDOR-->
+</head>
+<body>
+<script src="kit/kit.js"></script>
+<script>
+P.init({
+  title: "__TITLE__",
+  lens: "service",
+  question: "How does a request move through the backend, and what data crosses each boundary?",
+});
+</script>
+<script src="kit/graph.js"></script>
+<!--SHAPE-->
+<script>
+/* ---------- the system ---------- */
+P.graph("arch", {
+  title: "Components",
+  nodes: [
+    { id: "client", label: "Mobile app", kind: "actor" },
+    { id: "api", label: "API gateway", sub: "auth · rate limit", kind: "service" },
+    { id: "orders", label: "Orders service", kind: "service" },
+    { id: "db", label: "orders DB", sub: "Postgres", kind: "store" },
+    { id: "bus", label: "Event bus", kind: "queue" },
+    { id: "email", label: "Email worker", kind: "service" },
+    { id: "psp", label: "Payment provider", kind: "external" },
+  ],
+  edges: [
+    { from: "client", to: "api", label: "HTTPS" }, { from: "api", to: "orders", label: "gRPC" },
+    { from: "orders", to: "psp", label: "charge" }, { from: "orders", to: "db", label: "INSERT" },
+    { from: "orders", to: "bus", label: "order.placed", kind: "async" }, { from: "bus", to: "email", label: "consume", kind: "async" },
+  ],
+});
+P.graph("place-seq", {
+  type: "sequence", title: "Place order",
+  actors: [{ id: "client", label: "App", kind: "actor" }, { id: "api", label: "Gateway" }, { id: "orders", label: "Orders" }, { id: "psp", label: "PSP", kind: "external" }, { id: "db", label: "DB", kind: "store" }],
+  messages: [
+    { from: "client", to: "api", label: "POST /orders" }, { from: "api", to: "orders", label: "PlaceOrder(cmd)" },
+    { from: "orders", to: "psp", label: "charge(amount)" }, { from: "psp", to: "orders", label: "ok · charge_id", kind: "return" },
+    { from: "orders", to: "db", label: "INSERT order" }, { from: "orders", to: "client", label: "201 {order}", kind: "return" },
+  ],
+});
+
+P.route({ method: "POST", path: "/orders", summary: "Place an order (idempotent on Idempotency-Key)", req: "OrderRequest", res: "Order", errors: ["402 payment_failed", "409 duplicate"] });
+P.route({ method: "GET", path: "/orders/{id}", summary: "Fetch one order", res: "Order" });
+P.route({ method: "EVENT", path: "order.placed", summary: "Published after commit; consumed by email worker", res: "OrderPlaced" });
+
+P.entity("Order", { desc: "orders table", fields: [["id", "uuid", "", "pk"], ["user_id", "uuid", "", "fk"], ["total_cents", "int"], ["status", "enum", "pending | paid | failed"], ["created_at", "timestamptz", "", "idx"]] });
+P.entity("OrderPlaced", { desc: "event payload", fields: [["order_id", "uuid"], ["user_id", "uuid"], ["total_cents", "int"], ["occurred_at", "timestamptz"]] });
+
+/* ---------- overview states ---------- */
+P.state("overview", { title: "Architecture", group: "Overview", render: () => `
+  <h1>Architecture</h1><p class="pk-lede">Who talks to whom. Dashed = async. Click a scenario tab in the panel map to watch a request move.</p>
+  <div id="g"></div>`, after: (ctx) => Graph.render(ctx.el.querySelector("#g"), "arch") });
+
+P.state("contract", { title: "Routes & data", group: "Overview", render: () => `
+  <h1>Routes & data</h1><p class="pk-lede">The surface area and the shapes that cross it.</p>
+  <div class="gx-wrap"><div>${Kit.routes()}</div><div>${Kit.schemas()}</div></div>` });
+
+P.state("sequence", { title: "Sequence: place order", group: "Overview", render: () => `
+  <h1>Place order — sequence</h1><div id="g"></div>`, after: (ctx) => Graph.sequence(ctx.el.querySelector("#g"), "place-seq") });
+
+/* ---------- simulations: one step = one hop; payload shown beside the graph ---------- */
+const order = { id: "o_81f", user_id: "u_12", total_cents: 4200 };
+P.scenario("happy", {
+  title: "Place order — happy path",
+  desc: "A paid order, end to end. Watch what each hop carries.",
+  init: () => ({ rows: [] }),
+  steps: [
+    { label: "App sends the order", hop: ["client", "api"], payload: { method: "POST", path: "/orders", headers: { "Idempotency-Key": "k-77" }, body: { items: [{ sku: "A1", qty: 2 }] } } },
+    { label: "Gateway authenticates, forwards a command", hop: ["api", "orders"], payload: { cmd: "PlaceOrder", user_id: "u_12", items: [{ sku: "A1", qty: 2 }] }, hl: ["user_id"] },
+    { label: "Charge the card", hop: ["orders", "psp"], payload: { amount: 4200, currency: "EUR", idempotency_key: "k-77" } },
+    { label: "Persist", hop: ["orders", "db"], entity: "Order", apply: (m) => ({ rows: [...m.rows, { ...order, status: "paid" }] }), note: "Only after the charge succeeds." },
+    { label: "Publish event (async)", hop: ["orders", "bus"], payload: { type: "order.placed", order_id: "o_81f", total_cents: 4200 } },
+    { label: "Email worker consumes", hop: ["bus", "email"], payload: { template: "receipt", to: "u_12" } },
+  ],
+  ...Graph.stepView("arch", { badges: (ctx) => (ctx.model.rows.length ? { db: `${ctx.model.rows.length} row` } : {}) }),
+});
+P.scenario("declined", {
+  title: "Card declined",
+  desc: "The failure path: nothing persisted, nothing published.",
+  steps: [
+    { label: "App sends the order", hop: ["client", "api"] },
+    { label: "Command to orders", hop: ["api", "orders"] },
+    { label: "Charge declined", hop: ["orders", "psp"], payload: { error: "card_declined" } },
+    { label: "402 back to the app", focus: ["orders", "api", "client"], payload: { status: 402, error: "payment_failed" }, note: "No DB write, no event." },
+  ],
+  ...Graph.stepView("arch"),
+});
+
+P.decision("Event published after DB commit (outbox), never before");
+P.question("Is the payment call sync or behind a saga?");
+
+P.start();
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<!-- EXPLORATION (throwaway) · scaffolded by new.sh gedanken — a worked example. Replace it with the real problem; keep the arc:
+     frame → model (zoomable, overlays) → simulate candidates on the same inputs → declare the shape that won. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__TITLE__</title>
+  <link rel="stylesheet" href="kit/kit.css">
+  <!--VENDOR-->
+  <style>
+    .ex-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 6px 0 18px; }
+    .ex-card { border: 1.5px solid var(--pk-line); border-radius: 14px; padding: 13px 15px; }
+    .ex-card h3 { margin: 0 0 5px; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--pk-ink-3); }
+    .ex-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--pk-ink-2); }
+    .ex-card.pick { border-color: var(--pk-accent); background: var(--pk-accent-soft); }
+    .ex-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .ex-vs h3 { margin: 0 0 6px; font-size: 15px; }
+    .ex-metric { display: flex; gap: 18px; font-size: 13px; color: var(--pk-ink-2); margin-bottom: 8px; }
+    .ex-metric b { display: block; font-size: 22px; color: var(--pk-ink); font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+<script src="kit/kit.js"></script>
+<script>
+P.init({
+  title: "__TITLE__",
+  lens: "gedanken",
+  question: "Should support tickets wait in one shared queue or in per-agent queues?",
+  // anaxi: "@ticket-routing",   // the Anaxi item this exploration informs (optional)
+  seed: 7,
+});
+</script>
+<script src="kit/graph.js"></script>
+<script src="kit/charts.js"></script>
+<script src="kit/space.js"></script>
+<script src="kit/trace.js"></script>
+<!--SHAPE-->
+<script>
+/* ============ 1. FRAME — several framings before one is chosen; the chosen one says what the model must show ============ */
+P.state("frame", { title: "Framing", group: "Gedanken", render: () => `
+  <h1>What are we actually deciding?</h1>
+  <p class="pk-lede">${Kit.esc(P.cfg.question)}</p>
+  <div class="ex-cards">
+    <div class="ex-card"><h3>Framing 1 · fairness</h3><p>Who waits longest? A routing question about order.</p></div>
+    <div class="ex-card"><h3>Framing 2 · utilisation</h3><p>Are agents idle while tickets wait? A pooling question.</p></div>
+    <div class="ex-card pick"><h3>Framing 3 · variance ✓</h3><p>Service times vary 3×. Per-agent queues trap tickets behind slow ones. <b>This is the one to simulate.</b></p></div>
+  </div>
+  <div class="ex-cards">
+    <div class="ex-card"><h3>Invariant</h3><p>Every ticket is answered exactly once.</p></div>
+    <div class="ex-card"><h3>Extremes</h3><p>1 agent: identical. ∞ load: both collapse. The difference lives in the middle.</p></div>
+    <div class="ex-card"><h3>Analogy</h3><p>Supermarket lanes vs the single snake queue at a bank.</p></div>
+  </div>
+  <button class="pk-tabs" data-pk-hash="#/zoom-system" style="color:var(--pk-accent);font-weight:600">→ the model</button>` });
+
+/* ============ 2. MODEL — a zoomable graph; nodes with drill: open a deeper level; overlays answer "where is the load?" ============ */
+P.graph("system", {
+  title: "Support system", lede: "Context level. ⊕ opens the router's internals.",
+  nodes: [
+    { id: "customers", label: "Customers", kind: "actor" },
+    { id: "router", label: "Router", sub: "assigns tickets", kind: "service", drill: "router" },
+    { id: "queue", label: "Queue(s)", kind: "queue" },
+    { id: "agents", label: "Agents", sub: "N people", kind: "transform" },
+    { id: "done", label: "Answered", kind: "sink" },
+  ],
+  edges: [{ from: "customers", to: "router", label: "ticket" }, { from: "router", to: "queue" }, { from: "queue", to: "agents", label: "pull" }, { from: "agents", to: "done" }],
+  overlays: {
+    load: { label: "Load", legend: "Where time is spent at peak (from the simulation).", nodes: { queue: { badge: "waits here", tint: "#f8d7c4" }, agents: { badge: "~85% busy" } }, edges: { "queue>agents": { label: "bottleneck", color: "var(--pk-bad)", width: 3 } } },
+    ownership: { label: "Ownership", boundaries: [{ label: "SUPPORT TEAM", nodes: ["queue", "agents"] }, { label: "PLATFORM", nodes: ["router"], color: "var(--pk-k-transform)" }] },
+  },
+});
+P.graph("router", {
+  title: "Router internals",
+  nodes: [
+    { id: "intake", label: "Intake", kind: "source" },
+    { id: "policy", label: "Assignment policy", sub: "shared | per-agent", kind: "transform" },
+    { id: "q-shared", label: "Shared queue", kind: "queue", parent: "queues" },
+    { id: "q-agent", label: "Per-agent queues", kind: "queue", parent: "queues" },
+    { id: "queues", label: "Queues", sub: "one is used" },
+  ],
+  edges: [{ from: "intake", to: "policy" }, { from: "policy", to: "q-shared", label: "A" }, { from: "policy", to: "q-agent", label: "B" }],
+});
+P.zoom("system", { title: "Support system" });
+P.zoom("router", { title: "Router", parent: "system" });
+
+/* ============ 3. SIMULATE — both candidates get the SAME seeded arrivals and service times ============ */
+P.param("agents", { label: "Agents", min: 2, max: 8, value: 4 });
+P.param("rate", { label: "Tickets / hour", min: 6, max: 40, step: 2, value: 20 });
+P.preset("calm", { rate: 14 }, "Calm hour");
+P.preset("busy", { rate: 22 }, "Busy hour (near capacity)");
+P.chart("waits", { title: "Average wait (minutes)", spec: {
+  height: 180, mark: { type: "line", strokeWidth: 2.5, interpolate: "monotone" },
+  encoding: { x: { field: "t", type: "quantitative", title: "minute" }, y: { field: "avg", type: "quantitative", title: null }, color: { field: "candidate", type: "nominal", title: null } } } });
+
+const T = 120;
+const fresh = (n, perAgent) => ({ agents: Array.from({ length: n }, () => ({ busy: 0, q: [] })), q: [], waits: [], perAgent, rr: 0 });
+function serve(c, t) {
+  for (const a of c.agents) if (a.busy <= t) {
+    const src = c.perAgent ? a.q : c.q;
+    if (src.length) { const tk = src.shift(); c.waits.push(t - tk.at); a.busy = t + tk.svc; }
+  }
+}
+P.scenario("compare", {
+  title: "A shared vs B per-agent — same tickets", group: "Simulate", presets: true,
+  desc: "Identical seeded arrivals and service times flow into both designs, minute by minute.",
+  init: (p) => ({ t: 0, A: fresh(p.agents, false), B: fresh(p.agents, true), history: [] }),
+  steps: Array.from({ length: T }, (_, i) => ({ label: `minute ${i + 1}`, apply: (m, p) => {
+    m.t++;
+    if (Kit.rand(m) < p.rate / 60) {                         // one random draw, shared by both candidates
+      const tk = { at: m.t, svc: 3 + Math.floor(Kit.rand(m) ** 3 * 40) };   // skewed: mostly quick, sometimes very slow
+      m.A.q.push({ ...tk });
+      const a = m.B.agents[m.B.rr++ % m.B.agents.length]; a.q.push({ ...tk });
+    }
+    serve(m.A, m.t); serve(m.B, m.t);
+    const avg = (w) => (w.length ? +(w.reduce((s, x) => s + x, 0) / w.length).toFixed(1) : 0);
+    m.history.push({ t: m.t, candidate: "A shared", avg: avg(m.A.waits) }, { t: m.t, candidate: "B per-agent", avg: avg(m.B.waits) });
+    return m;
+  } })),
+  render: (ctx) => {
+    const m = ctx.model, col = (c, name) => {
+      const waiting = c.perAgent ? c.agents.reduce((s, a) => s + a.q.length, 0) : c.q.length;
+      const avg = c.waits.length ? (c.waits.reduce((s, x) => s + x, 0) / c.waits.length).toFixed(1) : "0.0";
+      return `<div><h3>${name}</h3><div class="ex-metric"><div><b>${avg}</b>avg wait (min)</div><div><b>${waiting}</b>waiting now</div><div><b>${c.waits.length}</b>served</div></div><div class="sp-${c.perAgent ? "b" : "a"}"></div></div>`;
+    };
+    const cs = P.runChecks();
+    return `<div class="ex-vs">${col(m.A, "A · shared queue")}${col(m.B, "B · per-agent queues")}</div><div class="cx-waits" style="margin-top:14px"></div>
+      <p class="pk-lede" style="font-size:13px;margin-top:10px"><button data-pk-hash="#/checks" style="color:${cs.every((c) => c.ok) ? "var(--pk-ok)" : "var(--pk-bad)"};font-weight:600">${cs.filter((c) => c.ok).length}/${cs.length} sanity checks pass →</button></p>`;
+  },
+  after: (ctx) => {
+    const draw = (c) => (g, _, { W, H }) => {
+      const ok = getComputedStyle(document.documentElement).getPropertyValue("--pk-ok");
+      if (!c.perAgent) { Space.label(g, "shared queue", 6, 26); c.q.forEach((_, k) => Space.dot(g, 104 + k * 14, 22, 5)); }
+      c.agents.forEach((a, i) => {
+        const y = (c.perAgent ? 22 : 56) + i * 30;
+        Space.label(g, `agent ${i + 1}`, 6, y + 4);
+        Space.dot(g, 80, y, 7, a.busy > ctx.model.t ? ok : "#d8d4ce");
+        if (c.perAgent) a.q.forEach((_, k) => Space.dot(g, 104 + k * 14, y, 5));
+      });
+    };
+    const rows = ctx.model.A.agents.length;
+    Space.canvas(ctx.el.querySelector(".sp-a"), { width: 420, height: 30 * rows + 46, draw: draw(ctx.model.A) });
+    Space.canvas(ctx.el.querySelector(".sp-b"), { width: 420, height: 30 * rows + 46, draw: draw(ctx.model.B) });
+    Chart.render(ctx.el.querySelector(".cx-waits"), "waits", { data: ctx.model.history });
+  },
+});
+
+/* sanity checks: run per preset; a failure fails capture --check */
+P.check("same inputs: both designs received the same tickets (served + waiting + in service)", (p) => {
+  const m = P.runScenario("compare", p);
+  const tally = (c) => c.waits.length + (c.perAgent ? c.agents.reduce((s, a) => s + a.q.length, 0) : c.q.length);
+  return { ok: tally(m.A) === tally(m.B), detail: `A ${tally(m.A)} · B ${tally(m.B)}` };
+});
+P.check("extreme: with 1 agent the designs are identical", (p) => {
+  const m = P.runScenario("compare", { ...p, agents: 1 });
+  return { ok: m.A.waits.join() === m.B.waits.join(), detail: `${m.A.waits.length} tickets` };
+});
+P.state("checks", { title: "Sanity checks", group: "Simulate", presets: true, render: () => `<h1>Sanity checks</h1><p class="pk-lede">Run for these parameters; every preset is checked at capture.</p>${Kit.checks()}` });
+
+/* ============ 4. DECIDE — what the evidence says, and the shape the prototype starts from ============ */
+P.decision("Shared queue (A): with 3× service-time variance, per-agent queues strand tickets behind slow ones");
+P.question("Do VIP tickets need a priority lane, and does it break the shared-queue win?");
+P.entity("Ticket", { desc: "unit of work", fields: [["id", "uuid", "", "pk"], ["at", "timestamp", "arrival"], ["assignee", "agent_id?", "set when pulled, not when queued"]] });
+P.shape({
+  approach: "One shared queue; agents pull the oldest ticket when free",
+  rejected: [{ approach: "Per-agent queues (round-robin)", why: "avg wait 2–4× higher at peak in the simulation" }],
+  graphs: ["system"], entities: ["Ticket"],
+  states: [{ id: "queue-view", title: "Queue view", group: "Agent app", notes: "oldest first, pull to claim" }, { id: "ticket", title: "Ticket detail", group: "Agent app", notes: "claim, answer, release" }],
+});
+
+P.start();
+</script>
+</body>
+</html>
