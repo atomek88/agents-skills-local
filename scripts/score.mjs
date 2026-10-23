@@ -14,6 +14,7 @@ if (!existsSync(mf)) { console.error(`no manifest.json in ${dir}`); process.exit
 const M = JSON.parse(readFileSync(mf, "utf8"));
 const C = existsSync(join(dir, "crawl.json")) ? JSON.parse(readFileSync(join(dir, "crawl.json"), "utf8")) : null;
 const n = (x) => (Array.isArray(x) ? x.length : x ? Object.keys(x).length : 0);
+const list = (x) => (Array.isArray(x) ? x : x ? Object.entries(x).map(([id, v]) => ({ id, ...v })) : []);
 
 /* page source: manifest.source if it still exists, else sibling of the pack */
 const here = dirname(fileURLToPath(import.meta.url));
@@ -29,7 +30,7 @@ if (page && existsSync(tplFile)) {
   const tpl = new Set(norm(readFileSync(tplFile, "utf8")));
   const kept = norm(page).filter((l) => tpl.has(l));
   const tplIds = [...readFileSync(tplFile, "utf8").matchAll(/P\.(?:state|scenario|graph|chart)\("([^"]+)"/g)].map((m) => m[1]);
-  const pageIds = new Set([...(M.states || []).map((s) => s.id), ...(M.scenarios || []).map((s) => s.id), ...Object.keys(M.graphs || {}), ...(M.charts || []).map((c) => c.id)]);
+  const pageIds = new Set([...(M.states || []).map((s) => s.id), ...(M.scenarios || []).map((s) => s.id), ...Object.keys(M.graphs || {}), ...list(M.charts).map((c) => c.id)]);
   residue = { linesKept: kept.length, templateLines: tpl.size, idsShared: tplIds.filter((id) => pageIds.has(id)) };
 }
 
