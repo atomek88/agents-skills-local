@@ -191,7 +191,7 @@
       const key = (k) => `${id}|${k}|${this.paramKey()}`;
       let start = 0, model = null, prev = null;
       for (let k = n; k >= 0; k--) { const hit = this._memo.get(key(k)); if (hit) { start = k; model = hit.model; prev = hit.prev; break; } }
-      if (!model) { model = sc.init ? sc.init(params) : {}; if (model && typeof model === "object" && (model.__seed == null || params.seed != null || this.cfg.seed != null)) model.__seed = (params.seed ?? this.cfg.seed ?? model.__seed ?? 1) >>> 0; /* a declared seed (?p.seed, P.init({ seed })) wins over the model's own */ prev = model; this._memo.set(key(0), { model, prev }); }
+      if (!model) { const seeded = params.seed != null ? params : { ...params, seed: this.cfg.seed ?? params.seed }; model = sc.init ? sc.init(seeded) : {}; if (model && typeof model === "object" && (model.__seed == null || params.seed != null || this.cfg.seed != null)) model.__seed = (params.seed ?? this.cfg.seed ?? model.__seed ?? 1) >>> 0; /* a declared seed (?p.seed, P.init({ seed })) wins over the model's own */ prev = model; this._memo.set(key(0), { model, prev }); }
       for (let i = start; i < n; i++) {
         prev = model;
         model = sc.steps[i].apply ? sc.steps[i].apply(structuredClone(model), params, i) : model;

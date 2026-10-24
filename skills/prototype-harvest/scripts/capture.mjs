@@ -206,6 +206,8 @@ if (clippedWarn.length) console.log(`warn: content clipped inside a scroll box (
 if (failed.length) console.error(`✕ ${failed.length} captures failed:\n  ${failed.join("\n  ")}`);
 
 /* ---------------- 5. manifest + crawl + contact sheet ---------------- */
+// stale PNGs (ids that no longer exist, or another page's captures in a reused folder) would end up in the contact sheet
+if (!onlyList.length) { const live = new Set(manifest.captures.map((c) => c.id + ".png")); for (const f of readdirSync(join(out, "png"))) if (f.endsWith(".png") && !live.has(f)) rmSync(join(out, "png", f)); }
 for (const c of manifest.captures) if (existsSync(join(out, "png", c.id + ".png"))) c.png = `png/${c.id}.png`;
 manifest.source = relative(out, pagePath);
 manifest.capturedAt = new Date().toISOString();

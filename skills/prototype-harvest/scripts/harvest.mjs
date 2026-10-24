@@ -43,7 +43,7 @@ function screenMap() {
   }
   const seen = new Set();
   for (const s of M.states.filter((s) => !s.of)) for (const e of s.exits) {
-    if (!e.to || e.mode === "back") continue;
+    if (!e.to || e.mode === "back" || e.to === s.id) continue;   // self-loops (a header link to the page itself) say nothing
     const k = `${s.id}>${e.to}>${e.mode}`; if (seen.has(k)) continue; seen.add(k);
     const arrow = e.mode === "sheet" ? "-.->" : e.mode === "root" ? "==>" : "-->";
     L.push(`  ${mid(s.id)} ${arrow}${e.mode === "push" || e.mode === "link" ? "" : `|${e.mode}|`} ${mid(e.to)}`);
@@ -209,7 +209,7 @@ for (const [g, cs] of Object.entries(byGroup)) {
 const assumed = M.decisions.filter((d) => d.status !== "made");
 if (M.questions.length || assumed.length) A.push("## Must be answered before build", "", ...M.questions.map((q) => `- [ ] ${q.text}`), ...assumed.map((d) => `- [ ] Confirm assumption: ${d.text}`), "");
 writeFileSync(join(dir, "acceptance.md"), A.join("\n"));
-console.log(`✓ catalogue.md (${out.length} lines) · acceptance.md (${caps.filter((c) => c.png).length} checks) → ${dir}`);
+console.log(`✓ catalogue.md (${out.join("\n").split("\n").length} lines) · acceptance.md (${caps.filter((c) => c.png).length} checks) → ${dir}`);
 
 /* ---------- anaxi.md: the evidence pack, organised by Anaxi's core questions (evidence, never a spec) ---------- */
 {
@@ -252,8 +252,8 @@ console.log(`✓ catalogue.md (${out.length} lines) · acceptance.md (${caps.fil
     ...Object.values(M.graphs || {}).filter((g) => g.type === "sequence").map((g) => `- Sequence: **${g.title || g.id}**`)]);
   const failSteps = (s) => s.steps.filter((st) => st.payload !== undefined || st.out !== undefined).slice(-3).map((st) => `  - ${st.label}: \`${JSON.stringify(st.payload ?? st.out).slice(0, 160)}\``);
   sec("D3.failure", "what goes wrong at each boundary", M.scenarios.filter((s) => (s.anaxi ? s.anaxi.startsWith("D3.failure") : failRe.test(s.title))).flatMap((s) => [`- Failure path: **${s.title}** — ${s.desc || ""}`, ...failSteps(s)]));
-  const open = M.questions.filter((q) => !q.answered).map((q) => `- [ ] ${q.level || "D?"} · ${q.text}`), assumed = M.decisions.filter((d) => d.status !== "made").map((d) => `- [ ] ${d.level || "D?"} · Confirm: ${d.text}`);
-  if (open.length || assumed.length) F.push("## For the item's checklist", "", "Paste into the item's `## Open questions` (Anaxi FORMAT §5). `D?` = level not set in the prototype; pick it when pasting.", "", ...open, ...assumed, "");
+  const open = M.questions.filter((q) => !q.answered).map((q) => `- [ ] ${q.level || "D?"} · ${q.text}`), nAssumed = M.decisions.filter((d) => d.status !== "made").length;
+  if (open.length || nAssumed) F.push("## For the item's checklist", "", "Paste into the item's `## Open questions` (Anaxi FORMAT §5). `D?` = level not set in the prototype; pick it when pasting.", "", ...open, ...(nAssumed ? [`- [ ] D? · Walk the ${nAssumed} assumed decision(s) above and object to any that are wrong`] : []), "");
   writeFileSync(join(dir, "anaxi.md"), F.join("\n"));
 }
   return { M, C, dir };
@@ -303,8 +303,8 @@ function topicSummary(dir, results) {
   const L = [];
   for (const q of open) L.push(`- [ ] ${q.level || "D?"} · ${q.text} <!-- q:${q.id} -->`);
   for (const q of closed) { const a = answers.get(q.id); L.push(`- [x] ${q.level || "D?"} · ${q.text}${a ? ` → ${a.text} (\`${a.page}\`)` : ""} <!-- q:${q.id} -->`); }
-  const confirm = new Set(results.flatMap(({ M }) => M.decisions.filter((x) => x.status !== "made").map((dc) => `- [ ] ${dc.level || "D?"} · Confirm: ${dc.text} <!-- a:${hash(dc.text)} -->`)));
-  L.push(...confirm);
+  const nAssumed = new Set(results.flatMap(({ M }) => M.decisions.filter((x) => x.status !== "made").map((dc) => dc.text))).size;
+  if (nAssumed) L.push(`- [ ] D? · Walk the ${nAssumed} assumed decision(s) above and object to any that are wrong <!-- a:all -->`);
   const since = changesSince(join(dir, "anaxi.md"), L);
   if (since.length) F.splice(4, 0, "## Since the last harvest", "", "What moved in the prototype since this digest was last written. Carry these into the item; the ids match lines below.", "", ...since, "");
   F.push(...L, "");

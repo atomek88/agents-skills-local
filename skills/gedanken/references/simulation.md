@@ -52,7 +52,7 @@ Show candidates as **small multiples**: the same view per candidate, same scales
 
 ## Where the model lives
 
-`new.sh gedanken` scaffolds `model.js` next to the page and loads it first. Put `init`, `step`, the candidates and the metrics there as pure functions; it runs in Node (`node -e 'const M=require("./model.js"); …'`) so you can check a hand case before any browser work. It carries its own seeded generator because `Kit.rand` doesn't exist in Node; use `Model.rand(m)` in both. A seed declared on the page (`?p.seed`, `P.init({ seed })`) overrides the one `init` sets.
+`new.sh gedanken` scaffolds `model.js` next to the page and loads it first. Put `init`, `step`, the candidates and the metrics there as pure functions; it runs in Node (`node -e 'const M=require("./model.js"); …'`) so you can check a hand case before any browser work. It carries its own seeded generator because `Kit.rand` doesn't exist in Node; use `Model.rand(m)` in both. The seed reaches `init` as `params.seed` (from `?p.seed`, then `P.init({ seed })`, then `Model.defaults.seed`), so a world pre-drawn inside `init` uses the page's seed too; after `init` the kit also sets `m.__seed` to the same value. Draw from `Model.rand(m)` only, never in module scope.
 
 ### Smell: plumbing that is a policy
 

@@ -354,7 +354,7 @@
     (opts.tokens || []).forEach((t) => token(t.from, t.to, t.at ?? 0.82, t.label));
     api.svg = svg; api.geo = geo;
     api._pulse = (from, to, { label = "", ms = 900 } = {}) => {
-      const tk = token(from, to, P.CAPTURE ? 0.82 : 0, label);
+      const tk = token(from, to, P.CAPTURE ? 0.3 : 0, label);   // static capture: early on the edge, clear of the label (mid-edge or near the target)
       if (!tk || P.CAPTURE) return Promise.resolve();
       return new Promise((res) => {
         const t0 = performance.now();

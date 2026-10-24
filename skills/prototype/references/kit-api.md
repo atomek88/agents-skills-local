@@ -21,7 +21,8 @@ The kit is copied into `prototype/<topic>/kit/` by `new.sh`. Load order in a pag
 - **The crawler** (capture.mjs) clicks `data-go` and `data-pk-hash` doors only, never `data-act`; it follows stacks up to 10 deep, walks up to 200 scenario steps, and crawls onward from states first reached through a scenario. A state only linked from the review panel counts as unreached; give it a canvas door. `P.edge` targets count as declared entries.
 - **Seeds:** a model gets `__seed` from `?p.seed` or `P.init({ seed })` when either is set, else keeps the seed its `init` gave it, else 1. `Kit.rand(m)` is browser-only; a `model.js` that also runs in Node carries its own copy of the generator (`new.sh gedanken` scaffolds one).
 - **Presets × keyframes:** `presets: true` on a state or scenario captures it once per preset; a scenario's default keyframes (every step when ≤ 40) multiply by the preset count. Set `keyframes` explicitly on long scenarios.
-- **`Kit.table` escapes cell text.** Markup goes through `cells`/`mark`, not into the values. Wide tables in a `stepView` side pane take the whole row automatically; elsewhere widen the box or wrap.
+- **`Kit.table` escapes cell text** and sets cells `white-space: nowrap`. Markup goes through `cells`/`mark`, not into the values. Wide tables in a `stepView` side pane take the whole row automatically; elsewhere `.pk-canvas .pk-table td { white-space: normal }` lets prose wrap.
+- **Fixtures inherit `variants`** from their base state and are captured once per variant; set `variants: false` on a fixture whose view doesn't depend on the variant. Capture ids carry the variant suffix (`cart-oos--A`), so `--only '=cart-oos--A'`.
 - **Page CSS vs kit CSS:** graph.js and charts.js inject their styles at load, after your `<head>` rules; scope overrides as `.pk-canvas .gx-side { … }` to win.
 - **`Chart.render(el, id, { spec })`** shallow-merges `spec` over the registered one; to change one encoding, clone and edit. `Chart.timeline` takes `domain: [min, max]` and `xAxis` for the time scale.
 - **ELK** (vendored `elk`) reserves an edge-label lane per layer: wide LR graphs get very wide and the capture widens with them. Use it for `parent:` nesting; otherwise the built-in layout, `direction: "TB"`, or zoom levels.
@@ -30,7 +31,16 @@ The kit is copied into `prototype/<topic>/kit/` by `new.sh`. Load order in a pag
 
 ## Calls an exploration uses
 
-`P.init({ lens:"gedanken", question, seed })` · `P.param(name, { min, max, step, default, label })` and `P.preset(name, values)` (set every param) · `P.scenario(id, { init(params), step(m, params, i), steps|n, keyframes, presets:true, render(ctx), after(ctx) })` · `Kit.rand(m)` (or `Model.rand` in model.js) · `P.runScenario(id, params, n)` → model after n steps · `P.check(name, (api) => ({ ok, detail }))` evaluated per preset; `P.runChecks()` · `P.state(id, { presets:true, render, after })` for sweeps and Monte Carlo views · `P.chart(id, { type, data, spec })` + `Chart.render(el, id)` / `Chart.vega(el, spec)` / `Chart.timeline` · `P.graph` + `P.zoom(graphId, { title, parent, overlays })` · `Space.canvas(el, { width, height, draw })`, `Space.dot/grid/label` · `P.decision(text, "made"|"assumed")`, `P.question(text)`, `P.shape({ approach, rejected, graphs, entities, routes, states, model })`.
+- `P.init({ lens:"gedanken", question, seed })`
+- `P.param(name, { min, max, step, default, label })` · `P.preset(name, values)` (a preset sets every param)
+- `P.scenario(id, { init(params), steps:[{ label, apply(m, params, i), note }], keyframes, presets:true, render(ctx), after(ctx) })` — `steps` is an array (`Array.from({ length: n }, …)` for n steps); each step's `apply` returns the next model
+- `Model.rand(m)` from model.js (same generator as `Kit.rand`; model.js runs in Node)
+- `P.runScenario(id, params, n)` → model after n steps · `P.check(name, (api) => ({ ok, detail }))`, evaluated per preset · `P.runChecks()`
+- `P.state(id, { presets:true, render(ctx), after(ctx) })` for sweeps, matrices and Monte Carlo views
+- `P.chart(id, { type, data, spec })` + `Chart.render(el, id)` (registered charts are harvested as `charts/*.vl.json`; `Chart.matrix/timeline/sankey` output is picture-only unless also registered) · `Chart.vega(el, spec)` · `Chart.timeline(el, items, { domain, xAxis })`
+- `P.graph(id, { nodes, edges, overlays })` + `P.zoom(graphId, { title, parent })` (node graphs and sequences)
+- `Space.canvas(el, { width, height, draw(g, w, h) })`, `Space.dot/grid/label`
+- `P.decision(text, "made"|"assumed")` · `P.question(text, { level })` · `P.shape({ approach, rejected, graphs, entities, routes, states, model })`
 
 ## Core — `P`
 

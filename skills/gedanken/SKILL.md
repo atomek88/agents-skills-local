@@ -29,7 +29,7 @@ State the route in one line and proceed; the user can override. If the project u
 - [ ] 1. Framed: ≥3 framings, one chosen, with the reason
 - [ ] 2. Core tension + invariants + extremes written down
 - [ ] 3. Visual brief: which views, each answering one sub-question
-- [ ] 4. Model built (scaffolded, kit API), deterministic, parameterised
+- [ ] 4. Model built (scaffolded, kit API), deterministic, parameterised; first look confirmed
 - [ ] 5. Candidates compared on identical inputs; sanity checks pass
 - [ ] 6. capture.mjs --check clean; key frames looked at
 - [ ] 7. Verdict + P.shape declared; handed over
@@ -52,6 +52,8 @@ Pick representations with [references/representations.md](references/representat
 **Scope.** Fewer, better. One question, 2–4 candidates, at most 6 views, 3 presets (calm, typical, stressed) unless the question needs a fourth. Sweeps only for parameters the verdict rests on. If the brief lists more than that, the question is not framed yet: go back to step 1. A page a reader can click through in five minutes beats one with twenty captures per regime.
 
 **4. Build.** `~/.claude/skills/prototype/scripts/new.sh gedanken <topic>` (run from the repo root; `--root <repo>` otherwise) scaffolds `prototype/<topic>/gedanken.html` plus `model.js`, where the model lives (pure functions, runnable in Node for a quick check; it carries its own copy of the seeded generator). The page is a worked example (frame → zoomable model → seeded comparison → shape). The arc is a suggestion: keep the views your visual brief asks for and drop the rest. A structure graph only belongs if the question is about structure. Libraries: ELK, Vega-Lite and d3 by default. Add `three` (3D), `hljs` (code trace) or `mermaid` with `~/.claude/skills/prototype/scripts/vendor.sh <page> <libs>`. The API is in [the kit reference](../prototype/references/kit-api.md). Simulation rules are in [references/simulation.md](references/simulation.md), and layers and overlays in [references/layers.md](references/layers.md).
+
+**4b. First look, confirmed.** As soon as one comparison view runs (one keyframe, one preset, the numbers in a sentence), show it to the user before any sweep, Monte Carlo or verdict: "this is the shape of the answer so far; does the direction, the kind of picture and the metrics match what you want to see?" A yes means generate the rest; a no is cheap now and expensive after thirty captures. (Unattended: skip, note it in the handover.)
 
 **5. Compare, then distrust your model.** Run every candidate on the *same* seeded inputs, side by side, across presets that matter: calm, typical, stressed. Then check the model against what must be true: invariants, conservation, the extremes from step 2, a hand-calculated case. A surprising result is either the insight or a bug. Find out which before you show it.
 
