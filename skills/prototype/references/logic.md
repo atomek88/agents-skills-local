@@ -1,5 +1,9 @@
 # Lens: logic (state models)
 
+## Calls a logic page uses
+
+`P.init({ lens:"logic" })` · `P.model(pureModule)` and `P.modelFor(state)` · `P.state(id, { render(m) })` for free play with `data-act` buttons · `P.scenario(id, { steps:[{ label, act, expect }] })` for guided walkthroughs · `P.graph("states", …)` for the state graph with `focus` per step · `P.code(id, { file, lang, source })` + `Trace.view(codeId, { graph })` · `P.check` · `P.decision`, `P.question`.
+
 **Answers:** does this state machine / reducer / rule set handle the cases that look fine on paper but feel wrong in use? Built for non-developers to drive: labels in domain language, not code.
 
 ## Shape

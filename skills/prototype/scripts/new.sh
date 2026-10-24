@@ -34,11 +34,21 @@ title="$(echo "$topic" | tr '-' ' ' | awk '{for(i=1;i<=NF;i++)$i=toupper(substr(
 sed "s/__TITLE__/$title/g" "$here/assets/templates/$starter.html" > "$page"
 case "$starter" in
   screens) defaults="" ;;
-  service|pipeline|logic) defaults="elk" ;;
+  service|logic) defaults="elk" ;;
+  pipeline) defaults="" ;;   # ELK reserves an edge-label lane per layer: a 7-stage LR DAG gets ~2500 px wide. Built-in layout fits; add elk only for parent: nesting
   gedanken) defaults="elk,vega,d3" ;;
 esac
 libs="$(echo "${defaults}${defaults:+${with:+,}}${with}" | tr ',' '\n' | awk 'NF && !seen[$0]++' | paste -sd, -)"
 [[ -n "$libs" ]] && "$here/scripts/vendor.sh" "$page" "$libs" >/dev/null
+if [[ "$starter" == "gedanken" && ! -e "$dest/model.js" ]]; then
+  # the model lives in its own file (runs in Node too); the page loads it before its own script
+  cp "$here/assets/templates/model.js" "$dest/model.js"
+  python3 - "$page" <<'EOF2'
+import sys
+p = sys.argv[1]; s = open(p).read()
+open(p, "w").write(s.replace("<!--SHAPE-->", '<script src="model.js"></script>\n<!--SHAPE-->', 1))
+EOF2
+fi
 if [[ -n "$from" ]]; then
   first=""; [[ "$(basename "$page")" == "index.html" ]] && first="--first"
   node "$here/scripts/shape2js.mjs" "$from" --page "$starter" $first > "$dest/shape.$starter.js"

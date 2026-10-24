@@ -85,6 +85,15 @@
 
   /* ---------- authoring helpers ---------- */
   const UI = {
+    /** A screen rendered inside the device frame with a given model, links and actions inert: for scenario steps that show a state ("after sign-in, the address page looks like this"). */
+    frame(id, m, opts = {}) {
+      const st = P.states[id]; if (!st) return `<div class="pk-stubnote">no state "${esc(id)}"</div>`;
+      const route = { type: "state", id, path: [id] };
+      const ctx = { ...ctxFor(id, route), model: m ?? P.model };
+      const html = (st.render ? st.render(ctx) : "").replace(/\sdata-(go|act|mode|pk-hash)=/g, " data-x-$1=");
+      const cls = typeof st.cls === "function" ? st.cls(ctx) : st.cls || "";
+      return `<div class="sx-frame ${esc(P.cfg.frame || "iphone")} sx-static" style="${opts.scale ? `zoom:${opts.scale}` : ""}">${frame().chrome(route)}<div class="sx-viewport"><div class="sx-screen ${cls}">${html}</div></div></div>`;
+    },
     go: (id, mode = "push", label = "") => `data-go="${esc(id)}" data-mode="${mode}"${label ? ` data-label="${esc(label)}"` : ""}`,
     nav: (title, { back = "Back", right = "" } = {}) => `<div class="navbar"><button class="navbtn" ${UI.go("", "back", "Back")}>‹ ${esc(back)}</button><div class="title">${esc(title)}</div><div class="navbtn right">${right}</div></div>`,
     sheetHead: (title, right = "") => `<span class="sx-grabber"></span><div class="navbar"><button class="navbtn" ${UI.go("", "back", "Cancel")}>Cancel</button><div class="title">${esc(title)}</div><div class="navbtn right">${right}</div></div>`,

@@ -7,6 +7,10 @@ description: Builds a throwaway, clickable HTML prototype of a solution before r
 
 A prototype is **throwaway code that answers a question about the solution**: which screens, which boundaries, which data, which states. The code dies; the evidence (screenshots, maps, data shapes, decisions) is harvested into an evidence pack that feeds delivery. Build every prototype so that harvest is mechanical.
 
+## Read in this order
+
+SKILL.md (this) → the starter guide (its first section lists the calls that starter uses) → the template `new.sh` scaffolds (documentation: a worked example to replace) → [kit-api.md](references/kit-api.md) only for a call that surprises you; its **Behaviours** section lists what you would otherwise discover in the kit's source. Scripts live under `~/.claude/skills/prototype/scripts/` and `~/.claude/skills/prototype-harvest/scripts/`; run them from the repo root or pass `--root <repo>`.
+
 ## Workflow
 
 ```
@@ -38,15 +42,17 @@ A prototype is **throwaway code that answers a question about the solution**: wh
 
 These are starting points, not walls. Any page can add the kit's other views: zoom levels and overlays, charts, timelines, matrices, code traces, 2D/3D (see the kit reference). Detect from the repo and prompt. If two starters fit equally or none does, ask **one** multiple-choice question.
 
-**3. Scaffold.** `scripts/new.sh <starter> <topic> [--with libs] [--from shape.json]` creates `prototype/<topic>/index.html` (further pages `<starter>.html`) plus a copy of the kit. With `--from`, each page gets its own `shape.<page>.js`: screen states go to the screens page; graphs (with zoom levels), entities, routes and logic states go to the others; decisions and questions (with levels and ids) go to the topic's first page (`index.html`). The exploration's model file (`shape.model`) is loaded too. Re-declaring a stub's id replaces it in place. Libraries are copied per page: `elk` (graph layout, nesting), `vega` (charts), `d3` (sankey, trees), `three`, `hljs`, `mermaid`. Add more later with `scripts/vendor.sh <page> <libs>`.
+**3. Scaffold.** `~/.claude/skills/prototype/scripts/new.sh <starter> <topic> [--with libs] [--from shape.json] [--root <repo>]` creates `prototype/<topic>/index.html` (further pages `<starter>.html`) plus a copy of the kit. With `--from`, each page gets its own `shape.<page>.js`: screen states go to the screens page; graphs (with zoom levels), entities, routes and logic states go to the others; decisions and questions (with levels and ids) go to the topic's first page (`index.html`). The exploration's model file (`shape.model`) is loaded too. Re-declaring a stub's id replaces it in place. Libraries are copied per page: `elk` (graph layout, nesting), `vega` (charts), `d3` (sankey, trees), `three`, `hljs`, `mermaid`. Add more later with `~/.claude/skills/prototype/scripts/vendor.sh <page> <libs>`.
 
 **4. Build.** Read [references/kit-api.md](references/kit-api.md) and the starter guide: [screens](references/screens.md) · [service](references/service.md) · [pipeline](references/pipeline.md) · [logic](references/logic.md).
 
 **5. Validate.** Run `node ~/.claude/skills/prototype-harvest/scripts/capture.mjs <page.html> --check`. In one headless session it renders every view, **clicks everything a user could tap** and checks where each tap lands, and walks every scenario. Fix and re-run until it prints `✓ manifest ok · navigation verified`. Treat "never reached by clicking" as a question: is the door missing, or is the entry outside the app (record that with `P.edge`)?
 
-**6. Look at it.** Capture key states in one run (`capture.mjs <page> --only home--A,profile,happy--04 --out <scratch-dir>`; ids are `<state>`, `<state>--<variant>`, `<scenario>--NN`, plus `@<preset>`; prefix `=` for exact match only, quoted in zsh: `--only '=day'`) and *view the PNGs*. Fix what's broken before the user sees it.
+**6. Look at it as the owner would.** Every prototype so far lost review points here, not on structure: fake data that contradicts itself (the same item shown as two things; copy saying "done" above an unticked row), a raw error code shown to a customer, a documented action silently dropped. Before handing over, read your own captures asking "would the person who wrote the docs sign this?" Capture key states in one run (`capture.mjs <page> --only home--A,profile,happy--04 --out <scratch-dir>`; ids are `<state>`, `<state>--<variant>`, `<scenario>--NN`, plus `@<preset>`; prefix `=` for exact match only, quoted in zsh: `--only '=day'`) and *view the PNGs*. Fix what's broken before the user sees it.
 
-**7. Hand over.** Give the path (double-click opens it; works from `file://`), the variant keys, every decision you made without the user (also recorded with `P.decision(text, "assumed")`), and 2–4 concrete review questions.
+**7. Hand over.** Give the path (double-click opens it; works from `file://`), the variant keys, every decision you made without the user (also recorded with `P.decision(text, "assumed")`), and 2–4 concrete review questions. **Facts you don't have are questions, not inventions:** which payment methods, which carriers, what the error copy says. Invent a placeholder only when the map needs it, mark it `assumed`, and ask.
+
+**Unattended** (no user can answer): never stop to ask; infer, record each inference as `assumed`, put what you'd have asked in `P.question`, skip harvest's archive step and commit on the current branch. Say so in the handover.
 
 **8. Iterate, then harvest.** Settled answers go in `P.decision`, open ones in `P.question(text, { level: "D3" })` (level optional). Answer a question inherited from the exploration with `P.answer(id, text)`; the ids are listed at the top of `shape.<page>.js`, and the topic digest closes it. When the question is answered, use **prototype-harvest**.
 

@@ -1,5 +1,9 @@
 # Lens: pipeline (data engineering)
 
+## Calls a pipeline page uses
+
+`P.init({ lens:"pipeline" })` · `P.graph("dag", { direction:"LR", nodes:[{ id, label, kind:"source|store|queue|sink|external" }], edges })` (built-in layout by default; add `elk` only for `parent:` nesting, it widens an LR DAG ~1.5×) · `P.entity(name, { fields, key })` + `Kit.schemas(names)` · `P.scenario(id, { steps:[{ label, hop, rows, mark, diff, panel(ctx) }] })` with `Graph.stepView("dag", { side(ctx) })`; a per-step side panel is `panel(ctx)` on the step, read by `side` · `Kit.table(rows, { cols, mark, cells })` (cells are HTML-escaped; `cells` returns marks, not markup) · `Kit.diff(before, after, key)` for upserts · `P.param/P.preset` + `P.check(name, fn)` with `P.runScenario(id, params, n)` to assert on outcomes · `P.decision`, `P.question`.
+
 **Answers:** what each stage takes in and emits, where the keys and grains change, and what happens to bad, late, duplicate or replayed data.
 
 ## Shape

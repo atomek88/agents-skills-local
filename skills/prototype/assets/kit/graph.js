@@ -419,6 +419,8 @@
         if (def.type === "sequence") return sequence(ctx.el.querySelector(".gx-host"), graphId, { upTo: st.msg ?? ctx.n });
         render(ctx.el.querySelector(".gx-host"), graphId, { focus: st.focus, hop: st.hop, hopLabel: st.hopLabel, tokens: st.tokens,
           badges: { ...(o.badges ? o.badges(ctx) : {}), ...(st.badges || {}) } });
+        // a side pane whose table is wider than its column takes the whole row, so nothing is clipped in a capture
+        for (const d of ctx.el.querySelectorAll(".gx-side > div")) if (d.scrollWidth > d.clientWidth + 4) d.style.gridColumn = "1 / -1";
       },
     };
   }

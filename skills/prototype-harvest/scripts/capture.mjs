@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /* Capture + verify a proto-kit prototype in ONE headless Chrome session (DevTools protocol). Zero npm deps (Node ≥ 22).
  *
- *   node capture.mjs <page.html> [--out <dir>] [--only id1,id2] [--check] [--no-crawl] [--force] [--scale 2]
+ *   node capture.mjs <page.html> [--out <dir>] [--only id1,id2] [--check] [--no-crawl] [--force] [--scale 2] [--timeout <min>] [--view-timeout <s>]
  *
  *   1. dump    — renders every view off-screen, reads the manifest (render errors included)
  *   2. check   — dangling links, unknown hops (render errors), unreachable screens
  *   3. crawl   — clicks every link/button on every reachable view like a user would and verifies it lands where
  *                the manifest says (push/sheet/root/back semantics); steps every scenario with Next. Writes crawl.json.
  *   4. capture — switches views in place (no reloads) and screenshots exactly the rendered frame/canvas.
- *   --check stops after step 3. Default --out: <repo>/docs/prototypes/<topic>[/<page>].
+ *   --check stops after step 3 (still writes crawl.json). Default --out: <repo>/docs/prototypes/<topic>[/<page>].
+ *   Break glass: --timeout raises the whole-run watchdog (default 10 min); a view that does not render within
+ *   --view-timeout seconds (default 30) is marked failed and the run continues. Phase timings are printed at the end.
  *   Writes <out>/manifest.json, crawl.json, png/<capture-id>.png, contact.html. Exit 1 on any problem.
  */
 import { spawn } from "node:child_process";
@@ -47,7 +49,10 @@ const chrome = spawn(findChrome(), ["--headless=new", ...gpuFlags, "--no-first-r
 const shutdown = () => { try { process.kill(-chrome.pid, "SIGKILL"); } catch {} rmSync(profile, { recursive: true, force: true }); };
 process.on("exit", shutdown);
 process.on("SIGINT", () => process.exit(130));
-const watchdog = setTimeout(() => { console.error("✕ timed out after 10 min"); process.exit(1); }, 600000);
+const minutes = +opt("--timeout", 10), viewTimeout = +opt("--view-timeout", 30) * 1000;
+const watchdog = setTimeout(() => { console.error(`✕ timed out after ${minutes} min (raise with --timeout <min>; a loaded machine can be 10× slower than an idle one)`); process.exit(1); }, minutes * 60000);
+const phase = { t: Date.now(), out: [] }, lap = (name) => { phase.out.push(`${name} ${((Date.now() - phase.t) / 1000).toFixed(1)}s`); phase.t = Date.now(); };
+const withDeadline = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${what} did not settle in ${ms / 1000}s`)), ms))]);
 
 let target;
 for (let i = 0; i < 100 && !target; i++) {
@@ -89,6 +94,7 @@ await viewport(1440, 900);
 await open({ dump: "manifest" });
 const manifest = JSON.parse(await evaluate(`document.getElementById("pk-manifest")?.textContent || "null"`));
 if (!manifest) { console.error("✕ No manifest — is this a proto-kit page (kit.js loaded, P.start() called)?"); process.exit(1); }
+lap("dump");
 
 /* ---------------- 2. static checks ---------------- */
 const problems = [...manifest.errors.map((e) => `render error · ${e.where}: ${e.message}`), ...exceptions.map((e) => `exception · ${e.split("\n")[0]}`)];
@@ -105,15 +111,29 @@ if (!flag("--no-crawl")) {
   exceptions.length = 0;
   await viewport(1440, 900);
   await open({});
-  crawl = await evaluate(`(${crawlInPage.toString()})()`);
+  try { crawl = await withDeadline(evaluate(`(${crawlInPage.toString()})()`), Math.max(viewTimeout * 4, 120000), "crawl"); }
+  catch (e) { console.error(`✕ ${e.message} — the page may await a promise that never settles (P.idle); re-run with --no-crawl to capture anyway`); process.exit(1); }
   for (const p of crawl.problems) problems.push(`crawl · ${p}`);
   for (const e of exceptions) problems.push(`crawl exception · ${e.split("\n")[0]}`);
-  const unreached = manifest.states.filter((s) => !crawl.reached.includes(s.id) && !s.of && !s.overlay).map((s) => s.id);
-  console.log(`crawl: ${crawl.clicks} clicks over ${crawl.views} views · ${crawl.reached.length}/${manifest.states.length} states reached by clicking · ${crawl.steps} scenario steps walked`);
-  if (unreached.length) console.log(`warn: never reached by clicking (URL only): ${unreached.join(", ")}`);
+  // fixtures (s.of) and overlays are views of a state, not doors; a P.edge target is a declared entry from outside the app
+  const declared = new Set((manifest.edges || []).map((e) => e.to));
+  const walkable = manifest.states.filter((s) => !s.of && !s.overlay);
+  const unreached = walkable.filter((s) => !crawl.reached.includes(s.id) && !declared.has(s.id)).map((s) => s.id);
+  const viaEdge = walkable.filter((s) => !crawl.reached.includes(s.id) && declared.has(s.id)).map((s) => s.id);
+  const reachedWalkable = walkable.filter((s) => crawl.reached.includes(s.id)).length;
+  crawl.walkable = walkable.length; crawl.reachedWalkable = reachedWalkable; crawl.unreached = unreached; crawl.declared = viaEdge;
+  console.log(`crawl: ${crawl.clicks} clicks over ${crawl.views} views · ${reachedWalkable}/${walkable.length} states reached by clicking · ${crawl.steps} scenario steps walked${crawl.capped ? " (capped)" : ""}`);
+  if (viaEdge.length) console.log(`note: entered from outside the app (declared with P.edge): ${viaEdge.join(", ")}`);
+  if (unreached.length) console.log(`⚠ ${unreached.length} state(s) never reached by clicking: ${unreached.join(", ")}\n  a user can't get there. Add a door (data-go / data-pk-hash) from a state the crawl reaches, or declare the outside entry with P.edge(from, "${unreached[0]}").`);
+  lap("crawl");
 }
 if (problems.length) { console.error(problems.map((p) => `✕ ${p}`).join("\n")); if (!flag("--force")) process.exit(1); }
-if (flag("--check")) { console.log(`✓ manifest ok${crawl ? " · navigation verified" : ""} (${((Date.now() - t0) / 1000).toFixed(1)}s)`); process.exit(0); }
+const reachNote = crawl ? ` · ${crawl.reachedWalkable}/${crawl.walkable} states reachable${crawl.unreached.length ? ` (${crawl.unreached.length} URL-only)` : ""}` : "";
+if (flag("--check")) {
+  const out = resolve(opt("--out", defaultOut())); mkdirSync(out, { recursive: true });
+  if (crawl) writeFileSync(join(out, "crawl.json"), JSON.stringify(crawl, null, 2));
+  console.log(`✓ manifest ok${crawl ? " · navigation verified" : ""}${reachNote} (${phase.out.join(" · ")})`); process.exit(0);
+}
 
 /* ---------------- 4. capture: one session, views switched in place ---------------- */
 function defaultOut() {
@@ -156,12 +176,18 @@ for (const [i, c] of caps.entries()) {
     return { x: Math.max(0, r.left + scrollX - pad), y: Math.max(0, r.top + scrollY - pad), w: Math.ceil(r.width + 2 * pad), h: Math.ceil(r.height + 2 * pad),
       overflow: Math.max(0, el.scrollWidth - el.clientWidth), clipped };
   })()`);
-  let box = await show();
-  if (box && box.overflow > 0) {
-    // wide visual: widen the viewport so the card grows around it, then re-measure (next view resets the width)
-    await viewport(c.width + box.overflow + 48, c.height, scale || c.scale || 2);
-    box = await show();
-    loadedFor = "wide";
+  let box = null;
+  try {
+    box = await withDeadline(show(), viewTimeout, `view ${c.id}`);
+    if (box && box.overflow > 0) {
+      // wide visual: widen the viewport so the card grows around it, then re-measure (next view resets the width)
+      await viewport(c.width + box.overflow + 48, c.height, scale || c.scale || 2);
+      box = await withDeadline(show(), viewTimeout, `view ${c.id} (wide)`);
+      loadedFor = "wide";
+    }
+  } catch (e) {
+    // break glass: a view whose async work never settles must not hang the run. Reload the page and go on.
+    failed.push(`${c.id}: ${e.message}`); loadedFor = null; continue;
   }
   if (box && box.clipped && box.clipped.length) clippedWarn.push(`${c.id}: ${box.clipped.join(", ")}`);
   if (!box || exceptions.length) { failed.push(`${c.id}${exceptions.length ? ": " + exceptions[0].split("\n")[0] : ""}`); continue; }
@@ -169,7 +195,7 @@ for (const [i, c] of caps.entries()) {
   writeFileSync(join(out, "png", c.id + ".png"), Buffer.from(shot.data, "base64"));
   process.stdout.write(`\r  captured ${i + 1}/${caps.length}`);
 }
-console.log("");
+console.log(""); lap(`capture ${caps.length} views`);
 if (clippedWarn.length) console.log(`warn: content clipped inside a scroll box (invisible in the PNG) — widen it or let it wrap:\n  ${clippedWarn.slice(0, 8).join("\n  ")}${clippedWarn.length > 8 ? `\n  … ${clippedWarn.length - 8} more` : ""}`);
 if (failed.length) console.error(`✕ ${failed.length} captures failed:\n  ${failed.join("\n  ")}`);
 
@@ -192,7 +218,7 @@ figure{margin:0;background:#fff;border-radius:12px;padding:10px}img{width:100%;d
 <h1>${esc(manifest.title)}</h1><p>${esc(manifest.question)} · <b>${esc(manifest.lens)}</b> · ${shot.length} captures${crawl ? ` · ${crawl.clicks} clicks verified` : ""} · ${esc(manifest.capturedAt.slice(0, 16).replace("T", " "))}</p>
 ${Object.entries(groups).map(([g, cs]) => `<h2>${esc(g)}</h2><div class="g">${cs.map((c) => `<figure><a href="${c.png}"><img src="${c.png}" loading="lazy"></a><figcaption>${esc(c.title)}<br><code>${esc(c.id)}</code></figcaption></figure>`).join("")}</div>`).join("")}`);
 clearTimeout(watchdog);
-console.log(`✓ ${caps.length - failed.length} PNGs in ${((Date.now() - t0) / 1000).toFixed(1)}s → ${relative(process.cwd(), out) || "."}/  (png/ manifest.json${crawl ? " crawl.json" : ""}${manifest.shape ? " shape.json" : ""} contact.html)`);
+console.log(`✓ ${caps.length - failed.length} PNGs in ${((Date.now() - t0) / 1000).toFixed(1)}s (${phase.out.join(" · ")})${reachNote} → ${relative(process.cwd(), out) || "."}/  (png/ manifest.json${crawl ? " crawl.json" : ""}${manifest.shape ? " shape.json" : ""} contact.html)`);
 process.exit(failed.length ? 1 : 0);
 
 /* ---------------- runs INSIDE the page ---------------- */
@@ -204,7 +230,7 @@ function crawlInPage() {
   const settle = () => P.idle();
   const errs = () => P.errors.length;
   const variants = P.cfg.variants ? Object.keys(P.cfg.variants) : [null];
-  let clicks = 0, steps = 0, covered = 0;
+  let clicks = 0, steps = 0, covered = 0, capped = false;
   // review chrome (panel, variant bar) off — it's not part of the app and would cover real buttons
   document.documentElement.classList.add("pk-capture");
   // synchronous navigation while crawling: no async hashchange racing the next click
@@ -217,11 +243,8 @@ function crawlInPage() {
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!hit && (hit === el || el.contains(hit));
   };
-  return (async () => {
-    for (const v of variants) {
-      if (v) P.variant = v;
-      const first = P.startId ? P.startId() : P.order[0];
-      const queue = [P.view && P.view.hashFor ? P.view.hashFor(P, first) : `#/${first}`];
+  // breadth-first over views, clicking every door on each; seeds can be added later (states first reached through a scenario)
+  const bfs = async (v, queue) => {
       while (queue.length && seenViews.size < 1500) {
         const hash = queue.shift(), viewKey = `${v}|${hash}`;
         if (seenViews.has(viewKey)) continue;
@@ -247,14 +270,22 @@ function crawlInPage() {
             if (after.path.join("/") !== want) problems.push(`${before.id} · "${label}" (back) → expected ${want}, got ${after.path.join("/")}`);
           } else if (after.type !== "state" || after.id !== to) problems.push(`${before.id} · "${label}" (${mode} ${to}) → landed on ${after.id || after.type}`);
           else if (mode === "root" && after.path.length !== 1) problems.push(`${before.id} · "${label}" (root) → stack not reset: ${after.path.join("/")}`);
-          if (after.type === "state" && after.path.length <= 5) queue.push(location.hash);
+          if (after.type === "state" && after.path.length <= 10) queue.push(location.hash);
         }
       }
+  };
+  return (async () => {
+    for (const v of variants) {
+      if (v) P.variant = v;
+      const first = P.startId ? P.startId() : P.order[0];
+      await bfs(v, [P.view && P.view.hashFor ? P.view.hashFor(P, first) : `#/${first}`]);
     }
+    const fromScenarios = [];
     // scenarios: walk every step with the Next button
     for (const id of P.scenarioOrder) {
       goto(`#/s/${id}/0`); await tick();
-      for (let n = 1; n <= Math.min(P.scenarios[id].steps.length, 60); n++) {
+      const total = P.scenarios[id].steps.length, limit = Math.min(total, 200); if (total > limit) capped = true;
+      for (let n = 1; n <= limit; n++) {
         const next = [...stage().querySelectorAll("[data-pk-hash]")].find((b) => b.dataset.pkHash === `#/s/${id}/${n}`);
         if (!next) { problems.push(`scenario ${id}: no Next button at step ${n - 1}`); break; }
         const e0 = errs(); next.click(); await settle(); steps++;
@@ -270,9 +301,11 @@ function crawlInPage() {
         b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); clicks++; await settle();
         const after = P.parse();
         if (location.hash !== h) problems.push(`scenario ${id} · link ${h} → landed on ${location.hash}`);
-        else if (after.type === "state") reached.add(after.id);
+        else if (after.type === "state") { reached.add(after.id); fromScenarios.push(location.hash); }
       }
     }
-    return { clicks, steps, covered, views: seenViews.size, reached: [...reached], problems };
+    // states first reached through a scenario are doors too: crawl onward from them
+    if (fromScenarios.length) await bfs(variants[0], [...new Set(fromScenarios)]);
+    return { clicks, steps, covered, views: seenViews.size, reached: [...reached], problems, capped };
   })();
 }

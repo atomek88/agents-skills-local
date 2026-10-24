@@ -66,6 +66,8 @@
       { data: { values: opts.events }, mark: { type: "point", filled: true, size: 90, opacity: 1 }, encoding: { x: { field: "at", type: time, title: opts.xTitle || null }, y, shape: { field: "kind", type: "nominal", legend: opts.legend === false ? null : { orient: "bottom", title: null } }, color: { field: "kind", type: "nominal", legend: null } } },
       { data: { values: opts.events.filter((e) => e.label) }, mark: { type: "text", dy: -12, fontSize: 10, color: css("--pk-ink-2") }, encoding: { x: { field: "at", type: time }, y, text: { field: "label" } } });
     if (opts.now != null) layers.push({ data: { values: [{ now: opts.now }] }, mark: { type: "rule", color: css("--pk-ink"), strokeWidth: 2 }, encoding: { x: { field: "now", type: time } } });
+    // opts.domain = [min, max] fixes the time axis (e.g. a 07:00–23:00 day); opts.xAxis merges into every x axis (tickCount, format, labelExpr…)
+    if (opts.domain || opts.xAxis) for (const l of layers) for (const k of ["x", "x2"]) { const e = l.encoding && l.encoding[k]; if (!e || k === "x2") continue; if (opts.domain) e.scale = { ...(e.scale || {}), domain: opts.domain }; if (opts.xAxis) e.axis = { ...(e.axis || {}), ...opts.xAxis }; }
     return vega(el, { title: opts.title, width: opts.width || "container", height: opts.height || { step: 34 }, layer: layers, resolve: { scale: { color: "independent" } } }, "timeline");
   }
 

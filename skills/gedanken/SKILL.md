@@ -9,6 +9,10 @@ Gedanken, after *Gedankenexperiment* (the thought experiment: imagine a world, r
 
 **The work is thinking; the page is how you show it.** Choose representations because they make one specific thing obvious that wasn't before, never because a template exists.
 
+## Read in this order
+
+SKILL.md (this) → [references/thinking.md](references/thinking.md) → the kit's [one-page call list for explorations](../prototype/references/kit-api.md#calls-an-exploration-uses) → only then the template that `new.sh` scaffolds (it is documentation: a worked example to replace, not a skeleton to fill). Read [simulation.md](references/simulation.md) before writing the model and [representations.md](references/representations.md) before the visual brief. Everything else in kit-api.md is reference for when a call surprises you.
+
 ## Triage (shared with the prototype skill)
 
 | Situation | Route |
@@ -45,9 +49,13 @@ SIMULATE  what varies (parameters), what's random (seeded), what's compared (can
 
 Pick representations with [references/representations.md](references/representations.md). It's a vocabulary, not a menu: combine views, and invent a new one when nothing fits. Use several representations of the *same* model rather than many models.
 
-**4. Build.** `~/.claude/skills/prototype/scripts/new.sh gedanken <topic>` scaffolds `prototype/<topic>/gedanken.html`. It's a worked example (frame → zoomable model → seeded comparison → shape). The arc is a suggestion: keep the views your visual brief asks for and drop the rest. A structure graph only belongs if the question is about structure. Libraries: ELK, Vega-Lite and d3 by default. Add `three` (3D), `hljs` (code trace) or `mermaid` with `scripts/vendor.sh <page> <libs>`. The API is in [the kit reference](../prototype/references/kit-api.md). Simulation rules are in [references/simulation.md](references/simulation.md), and layers and overlays in [references/layers.md](references/layers.md).
+**4. Build.** `~/.claude/skills/prototype/scripts/new.sh gedanken <topic>` (run from the repo root; `--root <repo>` otherwise) scaffolds `prototype/<topic>/gedanken.html` plus `model.js`, where the model lives (pure functions, runnable in Node for a quick check; it carries its own copy of the seeded generator). The page is a worked example (frame → zoomable model → seeded comparison → shape). The arc is a suggestion: keep the views your visual brief asks for and drop the rest. A structure graph only belongs if the question is about structure. Libraries: ELK, Vega-Lite and d3 by default. Add `three` (3D), `hljs` (code trace) or `mermaid` with `~/.claude/skills/prototype/scripts/vendor.sh <page> <libs>`. The API is in [the kit reference](../prototype/references/kit-api.md). Simulation rules are in [references/simulation.md](references/simulation.md), and layers and overlays in [references/layers.md](references/layers.md).
 
 **5. Compare, then distrust your model.** Run every candidate on the *same* seeded inputs, side by side, across presets that matter: calm, typical, stressed. Then check the model against what must be true: invariants, conservation, the extremes from step 2, a hand-calculated case. A surprising result is either the insight or a bug. Find out which before you show it.
+
+Two rules that every exploration so far broke:
+- **Model each losing candidate in its strongest form**, the version its advocate would build, and give every candidate the same instrumentation (same colouring rule, same baseline, same retries). If the winner alone gets a feature, the comparison is a confound, not a result. Name the strongest-form version in the frame.
+- **Sweep any parameter a rejection rests on.** "B loses behind a 25% threshold" is a finding only if the threshold was swept. A slider that exists but was never swept is a claim, not evidence.
 
 **6. Validate and look.** Run `node ~/.claude/skills/prototype-harvest/scripts/capture.mjs <page> --check` until it's clean, then capture key frames and view the PNGs yourself.
 
@@ -55,7 +63,12 @@ Pick representations with [references/representations.md](references/representat
 - Record the verdict with `P.decision(...)` and anything assumed with `P.decision(text, "assumed")`.
 - Record open points with `P.question(text, { level: "D2" })`; the level is optional (Anaxi projects, see the reference above).
 - Declare `P.shape({ approach, rejected, graphs, entities, routes, states })`. Fill only the slots the exploration actually discovered; empty is honest. This becomes `shape.json`; see [references/handoff.md](references/handoff.md).
-- Hand over: the page path, the verdict in one sentence, the evidence for it (which view, which preset), what the model does **not** cover, and the next step (prototype from the shape, or harvest as evidence).
+- **Each claim in the verdict cites its view and preset** ("sweep · coverage panel · flips at 40%", "compare · step 60 · stressed"), and the verdict names its own counter-evidence (the preset or seed where the winner does worst) and what the model does not cover. The shape maps presets and states only to candidates that were run; anything asserted but not simulated is marked `assumed`.
+- Hand over: the page path, the verdict in one sentence, the evidence for it, what the model does **not** cover, and the next step (prototype from the shape, or harvest as evidence).
+
+## Unattended
+
+When no user can answer (a batch run, a test, an overnight job): never stop to ask. Infer, record every inference as `assumed`, put the question in `P.question` so it reaches the digest, pick a winner only by a selection rule you wrote down before looking at results, and skip harvest's archive step (commit on the current branch instead). Say in the handover that the run was unattended.
 
 ## Asking vs inferring
 

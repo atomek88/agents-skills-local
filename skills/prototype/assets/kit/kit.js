@@ -112,7 +112,11 @@
     paramKey() { return JSON.stringify(Object.keys(this.params).sort().map((k) => [k, this.params[k]])); },
     /** Track an async render (ELK layout, Vega chart) so capture/crawl wait for it. */
     async(promise, where = "async render") { const p = Promise.resolve(promise).catch((e) => this.fail(where, e)); this._pending.push(p); return p; },
-    async idle() { while (this._pending.length) { const ps = this._pending.splice(0); await Promise.all(ps); } },
+    /** Waits for every P.async promise. Break glass: a promise that never settles is given up after maxMs (default 20 s) with a warning, so a stuck chart can't hang capture. */
+    async idle(maxMs = 20000) {
+      const deadline = new Promise((r) => setTimeout(() => r("timeout"), maxMs));
+      while (this._pending.length) { const ps = this._pending.splice(0); if ((await Promise.race([Promise.all(ps), deadline])) === "timeout") { this.fail("idle", `async render did not settle in ${maxMs / 1000}s (${ps.length} pending)`); break; } }
+    },
 
     /* ---------------- registries harvested as data ---------------- */
     /** A chart. def: { title, type:"vega-lite"|"sankey"|"tree"|"treemap", spec (Vega-Lite) | data } */
@@ -177,7 +181,7 @@
       const key = (k) => `${id}|${k}|${this.paramKey()}`;
       let start = 0, model = null, prev = null;
       for (let k = n; k >= 0; k--) { const hit = this._memo.get(key(k)); if (hit) { start = k; model = hit.model; prev = hit.prev; break; } }
-      if (!model) { model = sc.init ? sc.init(params) : {}; if (model && typeof model === "object" && model.__seed == null) model.__seed = (params.seed ?? this.cfg.seed ?? 1) >>> 0; prev = model; this._memo.set(key(0), { model, prev }); }
+      if (!model) { model = sc.init ? sc.init(params) : {}; if (model && typeof model === "object" && (model.__seed == null || params.seed != null || this.cfg.seed != null)) model.__seed = (params.seed ?? this.cfg.seed ?? model.__seed ?? 1) >>> 0; /* a declared seed (?p.seed, P.init({ seed })) wins over the model's own */ prev = model; this._memo.set(key(0), { model, prev }); }
       for (let i = start; i < n; i++) {
         prev = model;
         model = sc.steps[i].apply ? sc.steps[i].apply(structuredClone(model), params, i) : model;
@@ -419,6 +423,8 @@
         if (!fn) return this.fail("action", `no action "${name}"`);
         fn(this.model, rest.join(":"));
         this.log(`act · ${t.dataset.act}`);
+        // act-then-go: <button data-act="signIn" data-go="address"> mutates, then navigates like a plain data-go
+        if (t.dataset.go !== undefined && this.view && this.view.onClick) return this.view.onClick(this, e);
         const sc = document.scrollingElement.scrollTop, inner = $("#pk-stage [data-pk-scroll]")?.scrollTop;
         this.render();
         document.scrollingElement.scrollTop = sc;

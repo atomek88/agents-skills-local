@@ -15,6 +15,10 @@ docs/prototypes/<topic>      ──harvest.mjs──► each <page>/: catalogue.
                          later: compare.mjs ◄── screenshots of the real build
 ```
 
+## Unattended
+
+With no user present: skip step 5 (archive needs consent; commit on the current branch instead), leave every decision as the page recorded it, and treat open questions as the verdict. Never infer a winner in harvest; that is the exploration's job.
+
 ## Workflow
 
 ```

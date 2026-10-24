@@ -52,9 +52,21 @@ Show candidates as **small multiples**: the same view per candidate, same scales
 
 ## Where the model lives
 
+`new.sh gedanken` scaffolds `model.js` next to the page and loads it first. Put `init`, `step`, the candidates and the metrics there as pure functions; it runs in Node (`node -e 'const M=require("./model.js"); …'`) so you can check a hand case before any browser work. It carries its own seeded generator because `Kit.rand` doesn't exist in Node; use `Model.rand(m)` in both. A seed declared on the page (`?p.seed`, `P.init({ seed })`) overrides the one `init` sets.
+
+### Smell: plumbing that is a policy
+
+Check that the mechanics of the model are not themselves one of the candidates. A round-robin interleave of arrivals *is* fair queueing; a worst-of rollup given a latency alarm that the other candidate lacks *is* a confound. Every candidate gets the same instrumentation, and the extremes check (one key, one process, 100% failure) is where this shows.
+
+### Original section
+
+
 Put the model in its own plain file (`prototype/<topic>/model.js`, loaded with a `<script>` tag before the page script): pure functions, no DOM. Then it can be checked in Node, reused by sweeps and Monte Carlo states, and lifted into real code if it survives. `Kit.rand` only needs an object with `__seed`, so pure code can make its own stream: `const g = { __seed: s }; const r = () => Kit.rand(g);`.
 
 ## Presets, keyframes, sweeps
+
+`presets: true` on a plain **state** captures sweeps, criteria tables and Monte Carlo views once per preset; that is what makes a comparison capturable per regime. On a scenario, keyframes multiply by presets: set `keyframes: [0, 20, 40]` on long runs. Captions and the verdict are computed from the data at render (a caption that says "never" for one preset and "always" for another is a bug when hand-written); watch the edge cases of your own formatting ("never%").
+
 
 - **Presets** are the regimes that matter: calm, typical, stressed, pathological. `presets: true` captures each one, and harvest lists them.
 - **Keyframes** are the moments that tell the story: start, the divergence, steady state, the end.

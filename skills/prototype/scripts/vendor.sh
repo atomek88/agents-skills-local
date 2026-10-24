@@ -34,7 +34,7 @@ if [[ -n "$tags" ]]; then
 import sys
 p, tags = sys.argv[1], sys.argv[2].replace("\\n", "\n")
 s = open(p).read()
-s = s.replace("<!--VENDOR-->", tags + "  <!--VENDOR-->", 1)
+s = s.replace("<!--VENDOR-->", tags.replace("\n", "\n  ") + "<!--VENDOR-->", 1)
 open(p, "w").write(s)
 EOF
 fi

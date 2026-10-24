@@ -45,7 +45,10 @@ both use the ontology and feed it.
 - Names: `gedanken` (renamed from `explore`, which clashed with the built-in `Explore` agent type); `mindseye` for
   the collection and the future plugin.
 
-## Phase 1 — a feedback loop that runs itself
+## Phase 1 — a feedback loop that runs itself (round 1 done 2026-10-24)
+
+Round 1: seven fresh-agent runs (two Carpe replays, five foreign domains, two of them user-provided prompts), each scored by `scripts/score.mjs` and a fresh reviewer against RUBRIC.md; records and the cross-run summary are in `experiments/`. Scores 16–19/20. Every gedanken run lost the same points (G3 strongest alternative, G9 traceability), every prototype run on grounding and self-review; 0.4.0 changes the skill text for exactly those. Round 2 re-runs the same seven prompts to measure the change.
+
 
 Improvement so far came from fresh-agent test rounds that I set up by hand. Make that the routine:
 

@@ -1,5 +1,9 @@
 # Lens: service (backend)
 
+## Calls a service page uses
+
+`P.init({ lens:"service" })` · `P.graph(id, { title, direction:"LR|TB", nodes:[{ id, label, kind, rank, parent, drill }], edges:[{ from, to, label, labelAt }] })` · `P.entity(name, { fields })` · `P.route({ method, path, req, res, errors })` · `P.scenario(id, { title, desc, steps:[{ label, hop|focus|tokens, payload, rows, badges, panel }], anaxi })` with `Graph.stepView(graphId, { side, above, below, badges })` · `Kit.routes/schema/json/table/diff` · `P.zoom(graphId, { title, parent })` for drill-down · `P.check(name, fn)` · `P.decision`, `P.question`. ELK (default) is for nesting; for a wide LR graph prefer `direction:"TB"` or split into zoom levels.
+
 **Answers:** how a request or command moves through the system, which component owns each decision, and exactly what data crosses each boundary, including on the failure paths.
 
 ## Shape

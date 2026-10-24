@@ -14,6 +14,24 @@ The kit is copied into `prototype/<topic>/kit/` by `new.sh`. Load order in a pag
 - Graphs (`graph.js`, `Graph.*`)
 - URL modes
 
+## Behaviours you would otherwise find in the source
+
+- **Fixtures** (`P.fixture`) inherit the base state's `render` and `notes`; actions mutate the *real* model; **exits from a fixture land on the real model** (a signed-in fixture's Continue renders as a guest). A path that needs a changed model across screens is a scenario, not fixtures.
+- **Click precedence:** `data-act` runs first; if the same element also has `data-go`, the view then navigates (act-then-go). Without `data-go`, the page re-renders in place.
+- **The crawler** (capture.mjs) clicks `data-go` and `data-pk-hash` doors only, never `data-act`; it follows stacks up to 10 deep, walks up to 200 scenario steps, and crawls onward from states first reached through a scenario. A state only linked from the review panel counts as unreached; give it a canvas door. `P.edge` targets count as declared entries.
+- **Seeds:** a model gets `__seed` from `?p.seed` or `P.init({ seed })` when either is set, else keeps the seed its `init` gave it, else 1. `Kit.rand(m)` is browser-only; a `model.js` that also runs in Node carries its own copy of the generator (`new.sh gedanken` scaffolds one).
+- **Presets × keyframes:** `presets: true` on a state or scenario captures it once per preset; a scenario's default keyframes (every step when ≤ 40) multiply by the preset count. Set `keyframes` explicitly on long scenarios.
+- **`Kit.table` escapes cell text.** Markup goes through `cells`/`mark`, not into the values. Wide tables in a `stepView` side pane take the whole row automatically; elsewhere widen the box or wrap.
+- **Page CSS vs kit CSS:** graph.js and charts.js inject their styles at load, after your `<head>` rules; scope overrides as `.pk-canvas .gx-side { … }` to win.
+- **`Chart.render(el, id, { spec })`** shallow-merges `spec` over the registered one; to change one encoding, clone and edit. `Chart.timeline` takes `domain: [min, max]` and `xAxis` for the time scale.
+- **ELK** (vendored `elk`) reserves an edge-label lane per layer: wide LR graphs get very wide and the capture widens with them. Use it for `parent:` nesting; otherwise the built-in layout, `direction: "TB"`, or zoom levels.
+- **`P.idle()`** waits for `P.async` promises and gives up after 20 s with a render error, so a stuck chart can't hang a capture.
+- **Decisions can be computed.** `P.decision` runs at script load, so a verdict computed from the model (run it at load; ~100 ms is fine) stays true under every preset. Captions should be computed the same way.
+
+## Calls an exploration uses
+
+`P.init({ lens:"gedanken", question, seed })` · `P.param(name, { min, max, step, default, label })` and `P.preset(name, values)` (set every param) · `P.scenario(id, { init(params), step(m, params, i), steps|n, keyframes, presets:true, render(ctx), after(ctx) })` · `Kit.rand(m)` (or `Model.rand` in model.js) · `P.runScenario(id, params, n)` → model after n steps · `P.check(name, (api) => ({ ok, detail }))` evaluated per preset; `P.runChecks()` · `P.state(id, { presets:true, render, after })` for sweeps and Monte Carlo views · `P.chart(id, { type, data, spec })` + `Chart.render(el, id)` / `Chart.vega(el, spec)` / `Chart.timeline` · `P.graph` + `P.zoom(graphId, { title, parent, overlays })` · `Space.canvas(el, { width, height, draw })`, `Space.dot/grid/label` · `P.decision(text, "made"|"assumed")`, `P.question(text)`, `P.shape({ approach, rejected, graphs, entities, routes, states, model })`.
+
 ## Core — `P`
 
 ```js
