@@ -37,7 +37,7 @@ State the route in one line and proceed; the user can override. If the project u
 
 **1–2. Frame before you model.** Read [references/thinking.md](references/thinking.md). Write the framings, the core tension, the invariants (what must always hold), and the extremes (what happens at 0, 1, ∞) into a `frame` state. Most of the insight comes here. A model of the wrong framing is precise and useless.
 
-**3. Visual brief.** Write it as the first comment in the page:
+**3. Visual brief, confirmed before building.** Write it as the first comment in the page. Then, when the user is present, **stop and show it**: the framings and the one chosen, the candidates (2–4, each named in its strongest form), the views (at most 6, each with its sub-question), the presets, and the 1–3 questions whose answers change what you'd build. Build only after a nod. This is where most of the value is decided; a page built on an unconfirmed brief is work the user has to undo. (Unattended: proceed, and put the brief's questions in `P.question`.)
 
 ```
 QUESTION  the one decision this exploration informs
@@ -49,13 +49,19 @@ SIMULATE  what varies (parameters), what's random (seeded), what's compared (can
 
 Pick representations with [references/representations.md](references/representations.md). It's a vocabulary, not a menu: combine views, and invent a new one when nothing fits. Use several representations of the *same* model rather than many models.
 
+**Scope.** Fewer, better. One question, 2–4 candidates, at most 6 views, 3 presets (calm, typical, stressed) unless the question needs a fourth. Sweeps only for parameters the verdict rests on. If the brief lists more than that, the question is not framed yet: go back to step 1. A page a reader can click through in five minutes beats one with twenty captures per regime.
+
 **4. Build.** `~/.claude/skills/prototype/scripts/new.sh gedanken <topic>` (run from the repo root; `--root <repo>` otherwise) scaffolds `prototype/<topic>/gedanken.html` plus `model.js`, where the model lives (pure functions, runnable in Node for a quick check; it carries its own copy of the seeded generator). The page is a worked example (frame → zoomable model → seeded comparison → shape). The arc is a suggestion: keep the views your visual brief asks for and drop the rest. A structure graph only belongs if the question is about structure. Libraries: ELK, Vega-Lite and d3 by default. Add `three` (3D), `hljs` (code trace) or `mermaid` with `~/.claude/skills/prototype/scripts/vendor.sh <page> <libs>`. The API is in [the kit reference](../prototype/references/kit-api.md). Simulation rules are in [references/simulation.md](references/simulation.md), and layers and overlays in [references/layers.md](references/layers.md).
 
 **5. Compare, then distrust your model.** Run every candidate on the *same* seeded inputs, side by side, across presets that matter: calm, typical, stressed. Then check the model against what must be true: invariants, conservation, the extremes from step 2, a hand-calculated case. A surprising result is either the insight or a bug. Find out which before you show it.
 
-Two rules that every exploration so far broke:
-- **Model each losing candidate in its strongest form**, the version its advocate would build, and give every candidate the same instrumentation (same colouring rule, same baseline, same retries). If the winner alone gets a feature, the comparison is a confound, not a result. Name the strongest-form version in the frame.
-- **Sweep any parameter a rejection rests on.** "B loses behind a 25% threshold" is a finding only if the threshold was swept. A slider that exists but was never swept is a claim, not evidence.
+Rules learned from fourteen explorations, each broken by at least two of them:
+- **Model each losing candidate in its strongest form**, the version its advocate would build, and give every candidate the same instrumentation (same colouring rule, baseline, retries, error multipliers). If the winner alone gets a feature, the comparison is a confound. Name the strongest-form version in the frame. The strongest alternative is usually a different *kind* of candidate (the loser with the winner's extra layer; a digest instead of a timing variant; the product that already ships): build at least one of those.
+- **A disclosed assumption the verdict rests on is a sweep, not a sentence.** Naming it is not enough. The first parameters to sweep are the ones that *set the winning margin* (the queue cap that pins the losers, the fatigue slope that breaks them) and the ones that *define* a candidate (its patience, its threshold, its slack). A slider that exists but was never swept is a claim, not evidence.
+- **If the verdict is a hybrid, run the hybrid.** "D with B's cells", "C plus back-off": a composition the model never ran as a candidate is not a result. Add it as candidate E on the same inputs, or hand it over as `assumed`.
+- **Test the surprise, don't explain it.** "The stressed day is lost to fatigue, not mechanism" is a hypothesis until a `fatigue: 0` rerun shows it. Same for a result below the model's resolution: a 0.0 s wait on a 1 s tick is an artefact until the tick is halved.
+- **Every bounded metric has a range check** (a share, a ratio, a probability stays within [0, 1]); a metric at 4.0 wrecked a keyframe chart once and nobody noticed before capture.
+- **A selection rule written before results can be wrong or select nobody.** Then revise it once, record the revision as `assumed`, and say so in the verdict. Don't ship a winner the rule didn't pick, and don't quietly swap rules.
 
 **6. Validate and look.** Run `node ~/.claude/skills/prototype-harvest/scripts/capture.mjs <page> --check` until it's clean, then capture key frames and view the PNGs yourself.
 
@@ -63,7 +69,7 @@ Two rules that every exploration so far broke:
 - Record the verdict with `P.decision(...)` and anything assumed with `P.decision(text, "assumed")`.
 - Record open points with `P.question(text, { level: "D2" })`; the level is optional (Anaxi projects, see the reference above).
 - Declare `P.shape({ approach, rejected, graphs, entities, routes, states })`. Fill only the slots the exploration actually discovered; empty is honest. This becomes `shape.json`; see [references/handoff.md](references/handoff.md).
-- **Each claim in the verdict cites its view and preset** ("sweep · coverage panel · flips at 40%", "compare · step 60 · stressed"), and the verdict names its own counter-evidence (the preset or seed where the winner does worst) and what the model does not cover. The shape maps presets and states only to candidates that were run; anything asserted but not simulated is marked `assumed`.
+- **Each claim in the verdict cites a view that displays the number** ("sweep · coverage panel · flips at 40%", "compare · step 60 · stressed"); a citation to a keyframe that doesn't show the figure is worse than none. The verdict names its own counter-evidence (the preset or seed where the winner does worst) and what the model does not cover. **shape.json lists only what a view shows**: no headers, admin pages, HUDs or fields the exploration never ran; anything asserted from the framing is `assumed`.
 - Hand over: the page path, the verdict in one sentence, the evidence for it, what the model does **not** cover, and the next step (prototype from the shape, or harvest as evidence).
 
 ## Unattended

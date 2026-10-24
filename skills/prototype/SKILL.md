@@ -29,9 +29,13 @@ SKILL.md (this) → the starter guide (its first section lists the calls that st
 
 **With an Anaxi item**, let its gaps pick the work (optional): [references/anaxi.md](references/anaxi.md).
 
-**1. State the question.** One sentence, from the user's words. It goes in `P.init({ question })`; add `anaxi: "@item"` if the project uses Anaxi (see the reference above).
+**1. State the question and the form.** One sentence, from the user's words, plus the *form* the answer takes: an iPhone app, a desktop web app, a request sequence, a DAG with rows, a state graph. Say it ("a browser-frame checkout, five pages, two entry variants"), because the form decides the starter, the frame, and what "complete" means. If the request is abstract ("help me understand", "which approach", "visualize how X behaves"), that is gedanken's job; hand it over. It goes in `P.init({ question })`; add `anaxi: "@item"` if the project uses Anaxi (see the reference above).
 
-**2. Pick the starter.** One per page; one topic may hold several pages (a mobile app with an event-sourced backend = `screens` + `service`, next to the exploration's `gedanken.html`).
+**2. Pick the starter, then confirm the plan.** When the user is present, before scaffolding, show in a few lines: the form and frame, the list of screens/stages/states you intend (and which are stubs), the 2–3 variants and what differs structurally, the fixtures or scenarios for the awkward cases, and the 1–3 questions whose answers change the build. Build after a nod. A plan the user corrects in one minute saves a prototype they have to reject in ten. (Unattended: proceed, and put the plan's questions in `P.question`.)
+
+**Scope.** Fewer screens, built properly, beat a complete map of stubs. Every screen the user will click should be real; stubs exist only to keep the map honest. 2–3 variants, not 4; one topic page unless two forms are genuinely needed (an app and its backend).
+
+One starter per page; one topic may hold several pages (a mobile app with an event-sourced backend = `screens` + `service`, next to the exploration's `gedanken.html`).
 
 | Starter | Question shape | Repo signals | You get |
 |---|---|---|---|

@@ -310,8 +310,10 @@
     // containers (nested nodes) under everything else
     for (const n of geo.nodes.filter((n) => n.compound)) {
       const dim = dimming && !focus.has(n.id) && !n_hasFocusedChild(n, geo, focus);
-      s += `<g class="gx-group ${dim ? "gx-dim" : ""}" data-node="${esc(n.id)}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="14" style="stroke:${color(n.kind)}"/>
-        <text x="${n.x + 14}" y="${n.y + 22}" class="lbl">${esc(n.label)}</text>${n.sub ? `<text x="${n.x + 14}" y="${n.y + 36}" class="sub">${esc(n.sub)}</text>` : ""}</g>`;
+      // a container can drill too (parent: nesting + drill: on the same node); the ⊕ sits in its title row
+      const drill = n.drill && opts.drillLinks ? ` data-pk-hash="#/zoom-${esc(n.drill)}" style="cursor:pointer"` : "";
+      s += `<g class="gx-group ${dim ? "gx-dim" : ""} ${drill ? "drill" : ""}" data-node="${esc(n.id)}"${drill}><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="14" style="stroke:${color(n.kind)}"/>
+        <text x="${n.x + 14}" y="${n.y + 22}" class="lbl">${esc(n.label)}</text>${n.sub ? `<text x="${n.x + 14}" y="${n.y + 36}" class="sub">${esc(n.sub)}</text>` : ""}${n.drill ? `<text class="drillmark" x="${n.x + n.w - 16}" y="${n.y + 22}" text-anchor="middle">⊕</text>` : ""}</g>`;
     }
     let labels = "";
     const edgeOv = (e) => (ov && ov.edges && ov.edges[`${e.from}>${e.to}`]) || null;

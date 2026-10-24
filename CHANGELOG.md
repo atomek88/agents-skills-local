@@ -2,6 +2,12 @@
 
 Versions before the repo existed are summarised from `docs/DESIGN.md`.
 
+## 0.5.0 — 2026-10-24 (after round 2)
+
+Gedanken text: the brief is **confirmed with the user before building** (framings, 2–4 candidates in strongest form, ≤ 6 views with sub-questions, presets, 1–3 questions); a **scope** rule (fewer, better; sweeps only for what the verdict rests on); rigour rules from both rounds: a disclosed assumption the verdict rests on is a sweep, the margin-setting and candidate-defining parameters first; if the verdict is a hybrid, run the hybrid; test the surprise, don't explain it; every bounded metric has a range check; a selection rule that is wrong or selects nobody is revised once and recorded; citations point at a view that displays the number; shape.json lists only what a view shows.
+Prototype text: state the **form** (iPhone app, web app, sequence, DAG, state graph) with the question; abstract requests go to gedanken; **confirm the plan** (screens, variants, fixtures, questions) before scaffolding; scope: real screens over a map of stubs, 2–3 variants.
+Kit: `P.zoom` on a sequence graph renders `Graph.sequence`; drill links and ⊕ on compound (parent) nodes; `Chart.render` leaves top-level width off facet/concat/repeat specs; `stepData` resolves function-valued step fields (rows etc.) with the step's context so harvest gets the data. Capture prints the page's exceptions and console errors when no manifest is produced. simulation.md: range / resolution / conservation checks; editing debris removed.
+
 ## 0.4.0 — 2026-10-24 (after experiment round 1: 7 fresh-agent runs, see `experiments/`)
 
 Capture (break glass): `--timeout <min>` for the whole-run watchdog, `--view-timeout <s>` per view (a view whose async work never settles is marked failed and the run continues), phase timings on the ✓ line, `--check` writes crawl.json, reach ratio printed. Crawler: states first reached through a scenario are crawled onward; stack depth 10; 200 scenario steps; `P.edge` targets count as declared entries; clearer "never reached" message.

@@ -19,7 +19,15 @@
   const qid = (t) => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return "q" + (h >>> 0).toString(36); };
   // the data a step shows (hop, payload, rows…) is evidence too — keep the JSON-safe parts in the manifest
   const STEP_FIELDS = ["hop", "focus", "payload", "payloadTitle", "rows", "rowsTitle", "entity", "badges", "msg", "line", "lines", "vars", "stack", "out", "anaxi"];
-  const stepData = (st) => { const o = {}; for (const f of STEP_FIELDS) if (st[f] !== undefined && typeof st[f] !== "function") o[f] = st[f]; try { return JSON.parse(JSON.stringify(o)); } catch { return {}; } };
+  const stepData = (st, ctx) => {
+    const o = {};
+    for (const f of STEP_FIELDS) {
+      if (st[f] === undefined) continue;
+      if (typeof st[f] !== "function") { o[f] = st[f]; continue; }
+      if (ctx) try { o[f] = st[f](ctx); } catch {}   // rows: (ctx) => … resolved with the step's model, so harvest sees the data
+    }
+    try { return JSON.parse(JSON.stringify(o)); } catch { return {}; }
+  };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const $ = (s, el = document) => el.querySelector(s);
 
@@ -147,7 +155,9 @@
               ${ov && g.overlays[ov].legend ? `<p class="pk-lede" style="font-size:13px">${esc(g.overlays[ov].legend)}</p>` : ""}
               <div class="pk-zoom-host"></div>`;
           },
-          after: (ctx) => window.Graph.render(ctx.el.querySelector(".pk-zoom-host"), graphId, { overlay: ov, drillLinks: true }),
+          after: (ctx) => g.type === "sequence"
+            ? window.Graph.sequence(ctx.el.querySelector(".pk-zoom-host"), graphId)   // sequence diagrams zoom too (no overlays or drill on them)
+            : window.Graph.render(ctx.el.querySelector(".pk-zoom-host"), graphId, { overlay: ov, drillLinks: true }),
         });
       }
       return this;
@@ -342,7 +352,7 @@
         schema: "proto-manifest/1", title: this.cfg.title, question: this.cfg.question || "", lens: this.cfg.lens, frame: this.cfg.frame || null,
         variants: this.cfg.variants || null,
         states: this.order.map((id) => { const s = this.states[id]; return { id, title: s.title, group: s.group, kind: s.kind, of: s.of || null, anaxi: s.anaxi || null, zoom: s.zoom || null, overlay: s.overlay || null, stub: !!s.stub, notes: s.notes || "", variants: !!s.variants, exits: this.exitsOf(id, true) }; }),
-        scenarios: this.scenarioOrder.map((id) => { const s = this.scenarios[id]; return { id, title: s.title, desc: s.desc || "", group: s.group, anaxi: s.anaxi || null, presets: !!s.presets, steps: s.steps.map((st, i) => ({ n: i + 1, label: st.label, note: st.note || "", ...stepData(st) })) }; }),
+        scenarios: this.scenarioOrder.map((id) => { const s = this.scenarios[id]; return { id, title: s.title, desc: s.desc || "", group: s.group, anaxi: s.anaxi || null, presets: !!s.presets, steps: s.steps.map((st, i) => { let ctx = null; try { const c = this.scenarioCtx(id, i + 1); ctx = { model: c.model, prev: c.prev, step: st, n: i + 1, total: s.steps.length, params: this.params }; } catch {} return { n: i + 1, label: st.label, note: st.note || "", ...stepData(st, ctx) }; }) }; }),
         anaxi: this.cfg.anaxi || null,
         shape: this._shape ? strip({
           schema: "proto-shape/1", question: this.cfg.question || "", anaxi: this.cfg.anaxi || null, ...this._shape,

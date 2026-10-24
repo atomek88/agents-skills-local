@@ -45,7 +45,9 @@
     if (def.type === "treemap") return treemap(el, opts.data || def.data, opts);
     const spec = { ...(def.title ? { title: def.title } : {}), ...def.spec, ...(opts.spec || {}) };
     if (opts.data) spec.data = { values: opts.data };
-    if (!spec.width) spec.width = opts.width || "container";
+    // top-level width is invalid on facet / concat / repeat specs (width belongs in the inner spec); leave those alone
+    const composite = spec.facet || spec.hconcat || spec.vconcat || spec.concat || spec.repeat || (spec.spec && !spec.layer);
+    if (!spec.width && !composite) spec.width = opts.width || "container";
     return vega(el, spec, `chart ${id}`);
   }
 

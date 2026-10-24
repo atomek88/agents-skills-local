@@ -63,12 +63,13 @@ if (!target) { console.error("✕ Chrome did not start"); process.exit(1); }
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 let seq = 0;
-const pending = new Map(), waiters = [], exceptions = [];
+const pending = new Map(), waiters = [], exceptions = [], consoleLog = [];
 ws.onmessage = (m) => {
   const msg = JSON.parse(m.data);
   if (msg.id && pending.has(msg.id)) { const { res, rej } = pending.get(msg.id); pending.delete(msg.id); msg.error ? rej(new Error(msg.error.message)) : res(msg.result); }
   else if (msg.method) {
     if (msg.method === "Runtime.exceptionThrown") exceptions.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
+    if (msg.method === "Runtime.consoleAPICalled" && (msg.params.type === "error" || msg.params.type === "warning")) consoleLog.push(`${msg.params.type}: ${msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300)}`);
     for (const w of waiters.filter((w) => w.method === msg.method)) { waiters.splice(waiters.indexOf(w), 1); w.res(msg.params); }
   }
 };
@@ -93,7 +94,12 @@ await send("Runtime.enable");
 await viewport(1440, 900);
 await open({ dump: "manifest" });
 const manifest = JSON.parse(await evaluate(`document.getElementById("pk-manifest")?.textContent || "null"`));
-if (!manifest) { console.error("✕ No manifest — is this a proto-kit page (kit.js loaded, P.start() called)?"); process.exit(1); }
+if (!manifest) {
+  console.error("✕ No manifest — is this a proto-kit page (kit.js loaded, P.start() called)? The page's own errors:");
+  for (const e of [...exceptions, ...consoleLog].slice(0, 12)) console.error(`  ${e.split("\n").slice(0, 3).join("\n    ")}`);
+  if (!exceptions.length && !consoleLog.length) console.error("  (none thrown; check that kit.js is loaded before the page script and that P.start() runs)");
+  process.exit(1);
+}
 lap("dump");
 
 /* ---------------- 2. static checks ---------------- */

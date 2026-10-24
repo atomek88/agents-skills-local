@@ -58,10 +58,6 @@ Show candidates as **small multiples**: the same view per candidate, same scales
 
 Check that the mechanics of the model are not themselves one of the candidates. A round-robin interleave of arrivals *is* fair queueing; a worst-of rollup given a latency alarm that the other candidate lacks *is* a confound. Every candidate gets the same instrumentation, and the extremes check (one key, one process, 100% failure) is where this shows.
 
-### Original section
-
-
-Put the model in its own plain file (`prototype/<topic>/model.js`, loaded with a `<script>` tag before the page script): pure functions, no DOM. Then it can be checked in Node, reused by sweeps and Monte Carlo states, and lifted into real code if it survives. `Kit.rand` only needs an object with `__seed`, so pure code can make its own stream: `const g = { __seed: s }; const r = () => Kit.rand(g);`.
 
 ## Presets, keyframes, sweeps
 
@@ -75,6 +71,9 @@ Put the model in its own plain file (`prototype/<topic>/model.js`, loaded with a
 - **Monte Carlo:** in a state's render, run the model for seeds 1…N (`run(params, { __seed: k })`) and plot the distribution or a scatter cloud. Report ranges, not one run.
 
 ## Sanity checks
+
+Three checks every simulation gets before the ones specific to its question: **range** (every share, ratio or probability stays within its bounds, every tick, every candidate), **resolution** (no result is finer than the tick or the sample; a 0.0 on a 1-s tick means "below 1 s", say so), and **conservation** (nothing is created or lost between stages). A check that fails on a preset meant to show a failure asserts the policy, not the data ("late rows outside the window are logged, never silently dropped").
+
 
 Declare them with `P.check(name, (params) => ok | { ok, detail })`. They run for the default parameters and **every preset**; a failing check fails `capture.mjs --check`, and harvest records the results. Show them with `Kit.checks()`: a `checks` state, plus a one-line status on the main simulation. Typical checks:
 - **Invariants** from framing (conservation: arrived = served + waiting).

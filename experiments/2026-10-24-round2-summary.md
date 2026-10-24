@@ -26,7 +26,7 @@ Totals: round 1 **122**/140, round 2 **118**/140. Prototype runs +0 net (18+18+1
 
 **Rubric and harvest effects.** The "Confirm:" duplication of every assumption in `anaxi.md` is what the reviewers mean by "23 unranked items" (P8 in two runs); that's a harvest change. Reviewers are now reading the measured diffs too: the regression in api-ratelimit is real (the reviewer found the margin was the unswept 4 s cap), not noise.
 
-## Fixes for 0.5.0 (from both rounds)
+## Fixes for 0.5.0 (from both rounds) — gedanken/prototype text and the five kit bugs are done (CHANGELOG 0.5.0); harvest and reading-order items remain
 
 Skill text (gedanken):
 1. "The parameter that sets the winning margin is the first to sweep; a disclosed assumption the verdict rests on is a sweep, not a sentence."
