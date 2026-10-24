@@ -28,9 +28,23 @@
 
 The ladder the user named (data layers › silos › workers › processes › servers › requests) is right as **navigation** and wrong as the **status model**: hosts and data types are shared resources that cut across the silo tree, faults live on them, and the tree only shows symptoms. The winning picture: the navigation tree plus two cross-cutting resource layers (data-type strip above, server strip below), status computed per resource and per heartbeat, symptoms tinted by cause, latency as a load band rather than an alarm colour. Evidence from one seeded request log: at 85% load with nothing broken, worst-of and threshold trees keep all silos amber for 40/40 ticks while the cause-anchored top shows 0 alerts; with one host failing 60%, worst-of needs 3 opens and stays ambiguous, threshold **misses it entirely** (1 red worker of 5 < 25%), cause-anchored names `prod-h2 · 50% errors` in 1 open; a failing data source takes the tree 7 opens across two silos, cause-anchored 1; in the quiet preset a hung worker is green in both trees and grey/"1 silent" only with a liveness channel. Not covered: worker-level faults, history, multiple hives, >4 silos.
 
-## Judged (reviewer agent, RUBRIC G1–G10)
+## Judged (reviewer agent, RUBRIC G1–G10) — 17 / 20
 
-_pending_
+| Criterion | Score | Evidence |
+|---|---|---|
+| G1 Framings | 2 | frame.png: five framings each with its own measure; framing 3 chosen; framing 4 "Deferred: it changes widgets, not layers" |
+| G2 Core tension | 1 | "Completeness vs calm … the rollup rule decides where the picture sits on that curve", but the sweep varies severity and load, never the rollup rule; the curve is never drawn |
+| G3 Strongest alternative | 1 | the trees get latency-as-alarm and no load band while C gets both; the busy-regime loss is a colouring confound, not a rollup result; B's thresholds never swept |
+| G4 Identical inputs | 2 | "one draw-set per process per tick, shared by every candidate"; same-log check 103 · 103 · 103 |
+| G5 Question-driven views | 2 | header maps each view to one sub-question |
+| G6 Fit of representation | 2 | custom honeycomb canvas with data-type strip above and server strip below; sequence diagram for the request; level × regime table |
+| G7 Distrust | 2 | 8/8 checks incl. conservation, page-model = pure-model, and the hand case that reproduces the winner's own limit |
+| G8 Honesty | 1 | B rejected on an unswept builder-chosen threshold; one seed per sweep point; a static legend contradicts the overlay |
+| G9 Verdict traceability | 2 | decisions cite "(views: sim @failing-host, sim @failing-source, hunt)"; limits stated in the questions |
+| G10 Handoff | 2 | shape.json: approach, two rejected with reasons, six dashboard states with notes, entities with keys; the record-fields question is a real blocker |
+
+**Strongest:** the cause-anchored finding is traceable end to end, and shape.json states follow directly from the levels table.
+**Weakest:** the comparison is confounded (the trees are handicapped on colouring, not only on rollup), and the completeness-vs-calm curve the frame promises is never drawn.
 
 ## Agent's friction log (verbatim, trimmed)
 
