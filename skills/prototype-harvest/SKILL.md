@@ -8,8 +8,8 @@ description: Distills reviewed proto-kit pages (explorations and prototypes) int
 The prototype is throwaway. The **evidence pack** is what survives, and it is all generated: captures, crawl, manifest, catalogue, acceptance. Harvest does not write specs. Whatever process turns evidence into decisions and specs consumes the pack as input.
 
 ```
-prototype/<topic>/<page>.html ──capture.mjs──► docs/prototypes/<topic>/<page>/ png/ manifest.json crawl.json contact.html [shape.json]
-docs/prototypes/<topic>      ──harvest.mjs──► each <page>/: catalogue.md acceptance.md anaxi.md [charts/ code/]
+prototype/<topic>/<page>.html ──capture.mjs──► prototype/<topic>/evidence/<page>/ png/ manifest.json crawl.json contact.html [shape.json]
+prototype/<topic>/evidence      ──harvest.mjs──► each <page>/: catalogue.md acceptance.md anaxi.md [charts/ code/]
                                                topic:       anaxi.md (reconciled across pages) · README.md
                          ──archive──────► branch prototype/<topic>
                          later: compare.mjs ◄── screenshots of the real build
@@ -32,7 +32,7 @@ With no user present: skip step 5 (archive needs consent; commit on the current 
 
 **1. Record the verdict in the prototype.** Settled answers become `P.decision(...)`, including the winning variant and merged ideas ("hero from B + toolbar from A"). Answered questions are removed. Builder assumptions stay as `P.decision(text, "assumed")` until the user confirms them. If the verdict is unclear, ask **one** question; never infer a winner. Losing variants stay in, as evidence of what was rejected.
 
-**2. Capture and crawl**, once per page (each page lands in `docs/prototypes/<topic>/<page>/`, e.g. `gedanken/`, `index/`, `screens/`):
+**2. Capture and crawl**, once per page (each page lands in `prototype/<topic>/evidence/<page>/`, e.g. `gedanken/`, `index/`, `screens/`):
 ```bash
 node ~/.claude/skills/prototype-harvest/scripts/capture.mjs prototype/<topic>/index.html
 ```
@@ -45,7 +45,7 @@ It fails on render errors, dangling links, misrouted clicks and failed captures,
 
 **3. Generate the catalogue.**
 ```bash
-node ~/.claude/skills/prototype-harvest/scripts/harvest.mjs docs/prototypes/<topic>      # every page + the topic summary
+node ~/.claude/skills/prototype-harvest/scripts/harvest.mjs prototype/<topic>/evidence      # every page + the topic summary
 ```
 - `catalogue.md`: Mermaid map, every state with how it's reached and its exits (tagged by variant), scenario step tables with captures, diagrams as Mermaid, data shapes, routes, and decisions (✅ decided · ⚠️ assumed · ❓ open).
 - `acceptance.md`: one checkbox per captured view, plus "must answer before build" for every open question and unconfirmed assumption.
@@ -58,20 +58,20 @@ All of these are regenerated on every run, so never hand-edit them.
 
 **4. Review the captures yourself.** Open `contact.html` or read a sample of PNGs: every group, and the last step of every scenario. Look for cropped frames, empty canvases and overlapping labels. Fix the prototype and recapture; don't explain defects away.
 
-**5. Archive** (ask before any git operation):
+**5. Archive** (ask before any git operation). The page files are throwaway; `evidence/` stays on main:
+
 ```bash
 git switch -c prototype/<topic> && git add prototype/<topic> && git commit -m "prototype(<topic>): archive throwaway prototype"
-git switch - && git rm -r --cached prototype/<topic> >/dev/null; rm -rf prototype/<topic>
+git switch - && git rm -rq $(git ls-files prototype/<topic> | grep -v "^prototype/<topic>/evidence/") && git commit -m "prototype(<topic>): remove throwaway pages; evidence stays"
 ```
-Main keeps `docs/prototypes/<topic>/` only. Adapt this if the user wants the folder kept until the build lands.
 
-**6. Hand over the evidence pack.** Give the folder path, the counts (views, verified clicks, open questions, assumptions), and the top 3 open questions. The pack is the input to whatever spec or design process comes next. `manifest.json` is the machine-readable version, and `catalogue.md` is the human-readable one.
+Main keeps `prototype/<topic>/evidence/` only. Adapt this if the user wants the pages kept until the build lands.
 
 ## Parity check (after the build exists)
 
 Screenshot the real build's views, **named by capture id** (`home--A.png`, `happy--03.png`). Use headless Chrome on web routes, or `xcrun simctl io booted screenshot <id>.png` on iOS. Then:
 ```bash
-node ~/.claude/skills/prototype-harvest/scripts/compare.mjs docs/prototypes/<topic>/<page>/png <build-shots-dir>
+node ~/.claude/skills/prototype-harvest/scripts/compare.mjs prototype/<topic>/evidence/<page>/png <build-shots-dir>
 ```
 `parity.html` shows prototype and build side by side and flags views missing on either side. Parity is **structural** (same views, same doors, same hierarchy), not pixel-identical.
 

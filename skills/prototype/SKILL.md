@@ -25,7 +25,7 @@ SKILL.md (this) → the starter guide (its first section lists the calls that st
 - [ ] 8. Iterated; verdict reached → prototype-harvest
 ```
 
-**0. Triage.** If how the solution should work is still unknown or contested ("which approach", "what happens if", unfamiliar mechanics, several viable designs), run the **gedanken** skill first and say so in one line. If `docs/prototypes/<topic>/gedanken/shape.json` exists, start from it. Otherwise proceed: the solution's shape is known when its screens, endpoints or tables are already named somewhere.
+**0. Triage.** If how the solution should work is still unknown or contested ("which approach", "what happens if", unfamiliar mechanics, several viable designs), run the **gedanken** skill first and say so in one line. If `prototype/<topic>/evidence/gedanken/shape.json` exists, start from it. Otherwise proceed: the solution's shape is known when its screens, endpoints or tables are already named somewhere.
 
 **With an Anaxi item**, let its gaps pick the work (optional): [references/anaxi.md](references/anaxi.md).
 

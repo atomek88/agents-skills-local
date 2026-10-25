@@ -14,20 +14,20 @@ fail=0; t0=$(date +%s)
 for s in screens service pipeline logic gedanken; do
   topic="st-$s"
   page="$("$new" "$s" "$topic" --root "$out")" || { echo "✗ $s: new.sh failed"; fail=1; continue; }
-  pdir="$out/docs/prototypes/$topic/$(basename "$page" .html)"
+  pdir="$out/prototype/$topic/evidence/$(basename "$page" .html)"
   if ! node "$cap" "$page" --out "$pdir" > "$out/$s.log" 2>&1; then
     # Chrome occasionally fails to come up right after another instance exited; one retry
     if grep -q "Chrome did not start" "$out/$s.log" && sleep 2 && node "$cap" "$page" --out "$pdir" > "$out/$s.log" 2>&1; then :; else echo "✗ $s: capture failed"; tail -5 "$out/$s.log"; fail=1; continue; fi
   fi
-  if ! node "$harv" "$out/docs/prototypes/$topic" >> "$out/$s.log" 2>&1; then echo "✗ $s: harvest failed"; tail -5 "$out/$s.log"; fail=1; continue; fi
+  if ! node "$harv" "$out/prototype/$topic/evidence" >> "$out/$s.log" 2>&1; then echo "✗ $s: harvest failed"; tail -5 "$out/$s.log"; fail=1; continue; fi
   echo "✓ $s  ($(grep -o '[0-9]* PNGs in [0-9.]*s' "$out/$s.log" | tail -1))"
 done
 node - "$out" "$here/selftest/baseline.json" "${1:-}" <<'JS' || fail=1
 const { readFileSync, writeFileSync, readdirSync, existsSync } = require("node:fs");
 const [out, basePath, mode] = process.argv.slice(2);
 const now = {};
-for (const topic of readdirSync(`${out}/docs/prototypes`).sort()) {
-  const t = `${out}/docs/prototypes/${topic}`;
+for (const topic of readdirSync(`${out}/prototype`).sort()) {
+  const t = `${out}/prototype/${topic}/evidence`; if (!existsSync(t)) continue;
   for (const page of readdirSync(t, { withFileTypes: true }).filter((d) => d.isDirectory())) {
     const m = `${t}/${page.name}/manifest.json`; if (!existsSync(m)) continue;
     const M = JSON.parse(readFileSync(m, "utf8")), C = JSON.parse(readFileSync(`${t}/${page.name}/crawl.json`, "utf8"));

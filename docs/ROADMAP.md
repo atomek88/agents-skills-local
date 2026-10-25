@@ -13,7 +13,7 @@ both use the ontology and feed it.
 ## Decisions that bound this roadmap
 
 - **Independent of Anaxi.** The skills never require Anaxi, and Anaxi never reads evidence packs. The only bridge is
-  a file: `docs/prototypes/<topic>/anaxi.md` (id-tagged checklist plus "Since the last harvest"). Revisit only if
+  a file: `prototype/<topic>/evidence/anaxi.md` (id-tagged checklist plus "Since the last harvest"). Revisit only if
   the manual step (open the item, read the digest, fill it in) proves costly in real use.
 - **Throwaway pages, durable evidence.** No living reference site.
 - **No build step, no npm dependencies.** Libraries stay vendored and copied per page.

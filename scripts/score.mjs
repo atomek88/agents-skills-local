@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Measured half of docs/RUBRIC.md: facts from one page's evidence pack (manifest.json + crawl.json + the page source).
- *   node scripts/score.mjs docs/prototypes/<topic>/<page> [--json]
+ *   node scripts/score.mjs prototype/<topic>/evidence/<page> [--json]
  * Prints a markdown table; --json prints the object instead. Judged criteria (G1–G10 / P1–P10) are a reviewer's job.
  */
 import { readFileSync, existsSync, readdirSync } from "node:fs";

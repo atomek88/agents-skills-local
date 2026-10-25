@@ -27,10 +27,10 @@ In a repo, ask Claude to explore, prototype, or harvest; the skills trigger from
 ```bash
 ~/.claude/skills/prototype/scripts/new.sh screens my-topic          # or service · pipeline · logic · gedanken
 node ~/.claude/skills/prototype-harvest/scripts/capture.mjs prototype/my-topic/index.html --check
-node ~/.claude/skills/prototype-harvest/scripts/harvest.mjs docs/prototypes/my-topic
+node ~/.claude/skills/prototype-harvest/scripts/harvest.mjs prototype/my-topic/evidence
 ```
 
-Pages land in `<repo>/prototype/<topic>/`, evidence in `<repo>/docs/prototypes/<topic>/`.
+Pages land in `<repo>/prototype/<topic>/`, evidence in `<repo>/prototype/<topic>/evidence/`.
 
 ## Layout
 

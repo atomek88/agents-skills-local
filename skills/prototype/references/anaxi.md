@@ -26,4 +26,4 @@ An exploration that is its own item fits `profile: spike` (target at most D2). A
 
 ## What harvest writes for it
 
-`docs/prototypes/<topic>/anaxi.md` (topic) and `<page>/anaxi.md` (per page): decisions by level, model checks, and a checklist of open questions and assumptions in Anaxi's format (`- [ ] D2 · …`). Each line carries a stable id; a re-harvest adds **Since the last harvest** (new, answered, reopened, dropped). Paste the checklist into the item's `## Open questions`; link the pack from the item's `## Visuals` canvas (canvas never counts toward depth). Harvest never edits Anaxi files: the person opens the item and fills it in.
+`prototype/<topic>/evidence/anaxi.md` (topic) and `<page>/anaxi.md` (per page): decisions by level, model checks, and a checklist of open questions and assumptions in Anaxi's format (`- [ ] D2 · …`). Each line carries a stable id; a re-harvest adds **Since the last harvest** (new, answered, reopened, dropped). Paste the checklist into the item's `## Open questions`; link the pack from the item's `## Visuals` canvas (canvas never counts toward depth). Harvest never edits Anaxi files: the person opens the item and fills it in.

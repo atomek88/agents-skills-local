@@ -62,6 +62,6 @@ evidence that the change helped.
 
 ## Process
 
-1. `node scripts/score.mjs docs/prototypes/<topic>/<page>` → measured table.
+1. `node scripts/score.mjs prototype/<topic>/evidence/<page>` → measured table.
 2. A fresh agent gets this file, the page source, `catalogue.md`, `anaxi.md` and the contact sheet, and returns the judged table with evidence.
 3. Both go into `experiments/<date>-<run>.md` with the prompt and the agent's friction log.

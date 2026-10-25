@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* Turn a captured prototype (manifest.json + png/) into durable docs. Zero npm dependencies.
  *
- *   node harvest.mjs docs/prototypes/<topic>          a topic: harvests every page folder in it, then the topic summary
- *   node harvest.mjs docs/prototypes/<topic>/<page>   one page folder (has manifest.json)
+ *   node harvest.mjs prototype/<topic>/evidence          a topic: harvests every page folder in it, then the topic summary
+ *   node harvest.mjs prototype/<topic>/evidence/<page>   one page folder (has manifest.json)
  *
  * Per page: catalogue.md (everything, with images + mermaid), acceptance.md (one check per view), anaxi.md (evidence by
  *           Anaxi core question), charts/*.vl.json, code/* (traced source).

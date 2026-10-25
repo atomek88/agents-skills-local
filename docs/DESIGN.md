@@ -29,7 +29,7 @@ Throwaway HTML prototypes that answer planning/design questions for **any** engi
 
 ## Lifecycle
 
-`prototype/<topic>/` (throwaway, in repo root) → review rounds → verdict → harvest to `docs/prototypes/<topic>/` (`png/`, `manifest.json`, `contact.html`, `catalogue.md`, `spec.md`, `acceptance.md`) → prototype archived on branch `prototype/<topic>` and removed from main (user confirms git ops) → spec feeds planning (`superpowers:writing-plans` or project planner) → `compare.mjs` parity check against the real build.
+`prototype/<topic>/` (throwaway, in repo root) → review rounds → verdict → harvest to `prototype/<topic>/evidence/` (`png/`, `manifest.json`, `contact.html`, `catalogue.md`, `spec.md`, `acceptance.md`) → prototype archived on branch `prototype/<topic>` and removed from main (user confirms git ops) → spec feeds planning (`superpowers:writing-plans` or project planner) → `compare.mjs` parity check against the real build.
 
 ## Non-goals (YAGNI)
 

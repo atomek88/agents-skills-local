@@ -8,7 +8,7 @@
  *   3. crawl   — clicks every link/button on every reachable view like a user would and verifies it lands where
  *                the manifest says (push/sheet/root/back semantics); steps every scenario with Next. Writes crawl.json.
  *   4. capture — switches views in place (no reloads) and screenshots exactly the rendered frame/canvas.
- *   --check stops after step 3 (still writes crawl.json). Default --out: <repo>/docs/prototypes/<topic>[/<page>].
+ *   --check stops after step 3 (still writes crawl.json). Default --out: <repo>/prototype/<topic>/evidence[/<page>].
  *   Break glass: --timeout raises the whole-run watchdog (default 10 min); a view that does not render within
  *   --view-timeout seconds (default 30) is marked failed and the run continues. Phase timings are printed at the end.
  *   Writes <out>/manifest.json, crawl.json, png/<capture-id>.png, contact.html. Exit 1 on any problem.
@@ -143,12 +143,8 @@ if (flag("--check")) {
 
 /* ---------------- 4. capture: one session, views switched in place ---------------- */
 function defaultOut() {
-  const dir = dirname(pagePath);
-  let root = dir;
-  while (root !== "/" && !existsSync(join(root, ".git"))) root = dirname(root);
-  if (root === "/") root = dirname(dirname(dir));
-  const pg = basename(pagePath, ".html");
-  return join(root, "docs", "prototypes", basename(dir), pg);
+  // evidence sits beside the page it came from: prototype/<topic>/evidence/<page>/ (the page is throwaway, evidence/ stays)
+  return join(dirname(pagePath), "evidence", basename(pagePath, ".html"));
 }
 const out = resolve(opt("--out", defaultOut()));
 mkdirSync(join(out, "png"), { recursive: true });

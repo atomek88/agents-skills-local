@@ -19,7 +19,7 @@ const runs = readdirSync(lab, { withFileTypes: true }).filter((d) => d.isDirecto
   const dir = join(lab, d.name);
   const topics = readdirSync(join(dir, "prototype"), { withFileTypes: true }).filter((t) => t.isDirectory());
   const pages = topics.flatMap((t) => readdirSync(join(dir, "prototype", t.name)).filter((f) => f.endsWith(".html")).map((f) => ({ topic: t.name, file: f, path: join(dir, "prototype", t.name, f) })));
-  const packs = topics.flatMap((t) => { const p = join(dir, "docs", "prototypes", t.name); return existsSync(p) ? readdirSync(p, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => ({ topic: t.name, page: x.name, dir: join(p, x.name) })) : []; });
+  const packs = topics.flatMap((t) => { const p = [join(dir, "prototype", t.name, "evidence"), join(dir, "docs", "prototypes", t.name)].find(existsSync); return p ? readdirSync(p, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => ({ topic: t.name, page: x.name, dir: join(p, x.name) })) : []; });
   const rec = records.find((f) => f.includes(d.name));
   const md = rec ? readFileSync(join(exp, rec), "utf8") : "";
   const prompt = (md.match(/## Prompt\s+> ([\s\S]*?)\n\n/) || [])[1]?.replace(/\n> ?/g, " ") || "";
