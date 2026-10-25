@@ -10,7 +10,7 @@
  * Evidence only — never writes specs or Anaxi docs.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { readdirSync } from "node:fs";
 
 function harvestPage(dir) {
@@ -272,7 +272,7 @@ if (existsSync(join(target, "manifest.json"))) {
 
 /* Topic: reconcile questions across pages (closed when any page answers its id), list pages, merge decisions by level. */
 function topicSummary(dir, results) {
-  const topic = basename(dir);
+  const topic = basename(dir) === "evidence" ? basename(dirname(dir)) : basename(dir);   // prototype/<topic>/evidence
   const answeredIds = new Set(results.flatMap(({ M }) => [...M.decisions.filter((d) => d.answers).map((d) => d.answers), ...M.questions.filter((q) => q.answered).map((q) => q.id)]));
   const qs = new Map(), answers = new Map();
   for (const { M, dir: d } of results) {
