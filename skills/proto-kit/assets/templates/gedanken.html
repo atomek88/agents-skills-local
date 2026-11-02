@@ -161,6 +161,7 @@ P.decision("Shared queue (A): with 3× service-time variance, per-agent queues s
 P.question("Do VIP tickets need a priority lane, and does it break the shared-queue win?");
 P.entity("Ticket", { desc: "unit of work", fields: [["id", "uuid", "", "pk"], ["at", "timestamp", "arrival"], ["assignee", "agent_id?", "set when pulled, not when queued"]] });
 P.shape({
+  model: ["model.js"],                       // the pure model beside this page; solution pages scaffolded with --from get a copy
   approach: "One shared queue; agents pull the oldest ticket when free",
   rejected: [{ approach: "Per-agent queues (round-robin)", why: "avg wait 2–4× higher at peak in the simulation" }],
   graphs: ["system"], entities: ["Ticket"],

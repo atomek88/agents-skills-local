@@ -6,28 +6,28 @@
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 out="${SELFTEST_OUT:-$here/selftest/out}"
-new="$here/skills/prototype/scripts/new.sh"
-cap="$here/skills/prototype-harvest/scripts/capture.mjs"
+new="$here/skills/proto-kit/scripts/new.sh"
+cap="$here/skills/proto-kit/scripts/capture.mjs"
 harv="$here/skills/prototype-harvest/scripts/harvest.mjs"
 rm -rf "$out"; mkdir -p "$out"
 fail=0; t0=$(date +%s)
 for s in screens service pipeline logic gedanken; do
   topic="st-$s"
   page="$("$new" "$s" "$topic" --root "$out")" || { echo "✗ $s: new.sh failed"; fail=1; continue; }
-  pdir="$out/prototype/$topic/evidence/$(basename "$page" .html)"
+  pdir="$(dirname "$page")/evidence/$(basename "$page" .html)"
   if ! node "$cap" "$page" --out "$pdir" > "$out/$s.log" 2>&1; then
     # Chrome occasionally fails to come up right after another instance exited; one retry
     if grep -q "Chrome did not start" "$out/$s.log" && sleep 2 && node "$cap" "$page" --out "$pdir" > "$out/$s.log" 2>&1; then :; else echo "✗ $s: capture failed"; tail -5 "$out/$s.log"; fail=1; continue; fi
   fi
-  if ! node "$harv" "$out/prototype/$topic/evidence" >> "$out/$s.log" 2>&1; then echo "✗ $s: harvest failed"; tail -5 "$out/$s.log"; fail=1; continue; fi
+  if ! node "$harv" "$(dirname "$page")/evidence" >> "$out/$s.log" 2>&1; then echo "✗ $s: harvest failed"; tail -5 "$out/$s.log"; fail=1; continue; fi
   echo "✓ $s  ($(grep -o '[0-9]* PNGs in [0-9.]*s' "$out/$s.log" | tail -1))"
 done
 node - "$out" "$here/selftest/baseline.json" "${1:-}" <<'JS' || fail=1
 const { readFileSync, writeFileSync, readdirSync, existsSync } = require("node:fs");
 const [out, basePath, mode] = process.argv.slice(2);
 const now = {};
-for (const topic of readdirSync(`${out}/prototype`).sort()) {
-  const t = `${out}/prototype/${topic}/evidence`; if (!existsSync(t)) continue;
+for (const root of ["prototype", "explore"]) for (const topic of (existsSync(`${out}/${root}`) ? readdirSync(`${out}/${root}`) : []).sort()) {
+  const t = `${out}/${root}/${topic}/evidence`; if (!existsSync(t)) continue;
   for (const page of readdirSync(t, { withFileTypes: true }).filter((d) => d.isDirectory())) {
     const m = `${t}/${page.name}/manifest.json`; if (!existsSync(m)) continue;
     const M = JSON.parse(readFileSync(m, "utf8")), C = JSON.parse(readFileSync(`${t}/${page.name}/crawl.json`, "utf8"));

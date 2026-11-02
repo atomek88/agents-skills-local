@@ -40,7 +40,7 @@ The kit is copied into `prototype/<topic>/kit/` by `new.sh`. Load order in a pag
 - `P.chart(id, { type, data, spec })` + `Chart.render(el, id)` (registered charts are harvested as `charts/*.vl.json`; `Chart.matrix/timeline/sankey` output is picture-only unless also registered) · `Chart.vega(el, spec)` · `Chart.timeline(el, items, { domain, xAxis })`
 - `P.graph(id, { nodes, edges, overlays })` + `P.zoom(graphId, { title, parent })` (node graphs and sequences)
 - `Space.canvas(el, { width, height, draw(g, w, h) })`, `Space.dot/grid/label`
-- `P.decision(text, "made"|"assumed")` · `P.question(text, { level })` · `P.shape({ approach, rejected, graphs, entities, routes, states, model })`
+- `P.decision(text, "made"|"assumed")` · `P.question(text, { level })` · `P.shape({ approach, rejected, graphs, entities, routes, states, model })` · from a prototype: `P.reopen(questionId, text)` sends a point back to the exploration's digest
 
 ## Core — `P`
 

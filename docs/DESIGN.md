@@ -12,11 +12,11 @@ Throwaway HTML prototypes that answer planning/design questions for **any** engi
 |---|---|---|
 | `skills/prototype/` | skill (router) | Pick a lens, scaffold from the kit, build to the contract, review with the user. Throwaway. |
 | `skills/prototype/references/<lens>.md` | lens guides | screens · pipeline · service · concept · logic. Loaded on demand. |
-| `skills/prototype/assets/kit/` | copied into every prototype | `kit.css` `kit.js` (core) `screens.js` (frames + stack nav) `graph.js` (DAG/flow/sequence SVG + pulses) |
-| `skills/prototype/assets/templates/<lens>.html` | starter pages | Working example per lens, replaced with real content. |
-| `skills/prototype/scripts/new.sh` | scaffold | `new.sh <lens> <topic> [repo]` → `prototype/<topic>/` |
+| `skills/proto-kit/assets/kit/` | copied into every prototype | `kit.css` `kit.js` (core) `screens.js` (frames + stack nav) `graph.js` (DAG/flow/sequence SVG + pulses) |
+| `skills/proto-kit/assets/templates/<lens>.html` | starter pages | Working example per lens, replaced with real content. |
+| `skills/proto-kit/scripts/new.sh` | scaffold | `new.sh <lens> <topic> [repo]` → `prototype/<topic>/` |
 | `skills/prototype-harvest/` | skill | Capture → catalogue → spec draft → acceptance checklist → archive → hand off to planning → parity check later. |
-| `skills/prototype-harvest/scripts/capture.mjs` | zero-dep node | headless Chrome: dumps manifest, validates, screenshots every capture target, writes contact sheet. |
+| `skills/proto-kit/scripts/capture.mjs` | zero-dep node | headless Chrome: dumps manifest, validates, screenshots every capture target, writes contact sheet. |
 | `skills/prototype-harvest/scripts/harvest.mjs` | zero-dep node | manifest → `catalogue.md` (tables, mermaid map, schemas, routes, scenarios, decisions). |
 | `skills/prototype-harvest/scripts/compare.mjs` | zero-dep node | prototype PNGs vs build PNGs → side-by-side parity HTML. |
 

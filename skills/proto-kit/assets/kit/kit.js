@@ -78,7 +78,10 @@
     decision(text, status = "made", opts = {}) { this.decisions.push({ text, status, level: opts.level || null, answers: opts.answers || null }); return this; },
     /** opts: { level: "D3", id, refines } — id is stable across pages (defaults to a text hash) so a later page can answer it;
      *  refines: the id of an earlier question this one sharpens (the digest shows only the sharper one) */
-    question(text, opts = {}) { this.questions.push({ text, level: opts.level || null, id: opts.id || qid(text), refines: opts.refines || null }); return this; },
+    question(text, opts = {}) { this.questions.push({ text, level: opts.level || null, id: opts.id || qid(text), refines: opts.refines || null, reopens: opts.reopens || null }); return this; },
+    /** A prototype found the exploration's shape wrong on one point: reopen that question (by id, from shape.js) with what was learned.
+     *  The topic digest shows the original as reopened by this page, so a wrong shape is a recorded loop, not a dead end. */
+    reopen(id, text, opts = {}) { return this.question(text, { ...opts, reopens: id }); },
     /** Answer an open question (from this page or one inherited via shape.js): records a decision and closes the question. */
     answer(id, text, opts = {}) {
       const q = this.questions.find((x) => x.id === id);

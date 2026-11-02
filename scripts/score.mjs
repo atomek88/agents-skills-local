@@ -22,7 +22,7 @@ const src = [M.source, M.source && resolve(dir, M.source)].filter(Boolean).find(
 const page = src ? readFileSync(src, "utf8") : "";
 
 /* template residue: lines of the starter template that survive verbatim in the page (ignoring kit/vendor boilerplate) */
-const tplDir = join(here, "..", "skills", "prototype", "assets", "templates");
+const tplDir = join(here, "..", "skills", "proto-kit", "assets", "templates");
 const tplFile = join(tplDir, `${M.lens}.html`);
 let residue = null;
 if (page && existsSync(tplFile)) {

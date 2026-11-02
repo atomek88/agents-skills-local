@@ -15,7 +15,7 @@ prototype/<topic>/evidence      ──harvest.mjs──► each <page>/: catalog
                          later: compare.mjs ◄── screenshots of the real build
 ```
 
-## Unattended
+## Unattended ([GATES.md](../proto-kit/references/GATES.md))
 
 With no user present: skip step 5 (archive needs consent; commit on the current branch instead), leave every decision as the page recorded it, and treat open questions as the verdict. Never infer a winner in harvest; that is the exploration's job.
 
@@ -34,7 +34,7 @@ With no user present: skip step 5 (archive needs consent; commit on the current 
 
 **2. Capture and crawl**, once per page (each page lands in `prototype/<topic>/evidence/<page>/`, e.g. `gedanken/`, `index/`, `screens/`):
 ```bash
-node ~/.claude/skills/prototype-harvest/scripts/capture.mjs prototype/<topic>/index.html
+node ~/.claude/skills/proto-kit/scripts/capture.mjs prototype/<topic>/index.html
 ```
 One headless Chrome session does all of it in seconds:
 - reads the manifest

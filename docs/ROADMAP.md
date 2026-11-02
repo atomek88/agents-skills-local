@@ -37,9 +37,9 @@ both use the ontology and feed it.
 
 - The collection is **mindseye**: `~/Professional/mindseye/`, a git repo shaped like a Claude Code plugin
   (`skills/<name>/` with each skill's `references/`, `scripts/` and `assets/`; `docs/`; `selftest.sh`). The kit stays
-  inside `skills/prototype/assets/` so each skill folder is self-contained, as the plugin format expects.
+  inside `skills/proto-kit/assets/` so each skill folder is self-contained, as the plugin format expects.
 - `~/.claude/skills/{gedanken,prototype,prototype-harvest}` are symlinks into the repo, so edits apply in the next
-  session and the skills' `~/.claude/skills/prototype/scripts/...` paths keep working.
+  session and the skills' `~/.claude/skills/proto-kit/scripts/...` paths keep working.
 - `selftest.sh` scaffolds every starter, captures with `--check`, harvests, and compares counts with
   `selftest/baseline.json` (`--update` rewrites it). Run it before changing the kit.
 - Names: `gedanken` (renamed from `explore`, which clashed with the built-in `Explore` agent type); `mindseye` for

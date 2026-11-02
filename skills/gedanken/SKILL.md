@@ -11,9 +11,11 @@ Gedanken, after *Gedankenexperiment* (the thought experiment: imagine a world, r
 
 ## Read in this order
 
-SKILL.md (this) → [references/thinking.md](references/thinking.md) → the kit's [one-page call list for explorations](../prototype/references/kit-api.md#calls-an-exploration-uses) → only then the template that `new.sh` scaffolds (it is documentation: a worked example to replace, not a skeleton to fill). Read [simulation.md](references/simulation.md) before writing the model and [representations.md](references/representations.md) before the visual brief. Everything else in kit-api.md is reference for when a call surprises you.
+SKILL.md (this) → [references/thinking.md](references/thinking.md) → the kit's [one-page call list for explorations](../proto-kit/references/kit-api.md#calls-an-exploration-uses) → only then the template that `new.sh` scaffolds (it is documentation: a worked example to replace, not a skeleton to fill). Read [simulation.md](references/simulation.md) before writing the model and [representations.md](references/representations.md) before the visual brief. Everything else in kit-api.md is reference for when a call surprises you.
 
-## Triage (shared with the prototype skill)
+## Triage
+
+The routing table is [ROUTER.md](../proto-kit/references/ROUTER.md); the gates and the unattended rule are [GATES.md](../proto-kit/references/GATES.md). In short:
 
 | Situation | Route |
 |---|---|
@@ -41,7 +43,9 @@ State the route in one line and proceed; the user can override. If the project u
 
 ```
 QUESTION  the one decision this exploration informs
-AUDIENCE  who must be convinced, and what they already believe
+MODE      explain (one mechanism, no candidates, ends with claims) · compare (candidates on identical inputs, ends with a shape)
+LEVEL     layman · working · expert — what the page must contain at each level: [DEPTH.md](../proto-kit/references/DEPTH.md)
+TAKEAWAY  the sentence the reader should be able to say afterwards, in their words
 LAYERS    the zoom levels that matter (context → … → code), and which overlays
 VIEWS     each view → the one sub-question it answers → its representation (and why that one)
 SIMULATE  what varies (parameters), what's random (seeded), what's compared (candidates), what's measured (metrics)
@@ -53,7 +57,7 @@ Pick representations with [references/representations.md](references/representat
 
 **Scope.** Fewer, better. One question, 2–4 candidates, at most 6 views, 3 presets (calm, typical, stressed) unless the question needs a fourth. Sweeps only for parameters the verdict rests on. If the brief lists more than that, the question is not framed yet: go back to step 1. A page a reader can click through in five minutes beats one with twenty captures per regime.
 
-**4. Build.** `~/.claude/skills/prototype/scripts/new.sh gedanken <topic>` (run from the repo root; `--root <repo>` otherwise) scaffolds `prototype/<topic>/gedanken.html` plus `model.js`, where the model lives (pure functions, runnable in Node for a quick check; it carries its own copy of the seeded generator). The page is a worked example (frame → zoomable model → seeded comparison → shape). The arc is a suggestion: keep the views your visual brief asks for and drop the rest. A structure graph only belongs if the question is about structure. Libraries: ELK, Vega-Lite and d3 by default. Add `three` (3D), `hljs` (code trace) or `mermaid` with `~/.claude/skills/prototype/scripts/vendor.sh <page> <libs>`. The API is in [the kit reference](../prototype/references/kit-api.md). Simulation rules are in [references/simulation.md](references/simulation.md), and layers and overlays in [references/layers.md](references/layers.md).
+**4. Build.** `~/.claude/skills/proto-kit/scripts/new.sh gedanken <topic>` (run from the repo root; `--root <repo>` otherwise) scaffolds `prototype/<topic>/gedanken.html` plus `model.js`, where the model lives (pure functions, runnable in Node for a quick check; it carries its own copy of the seeded generator). The page is a worked example (frame → zoomable model → seeded comparison → shape). The arc is a suggestion: keep the views your visual brief asks for and drop the rest. A structure graph only belongs if the question is about structure. Libraries: ELK, Vega-Lite and d3 by default. Add `three` (3D), `hljs` (code trace) or `mermaid` with `~/.claude/skills/proto-kit/scripts/vendor.sh <page> <libs>`. The API is in [the kit reference](../proto-kit/references/kit-api.md). Simulation rules are in [references/simulation.md](references/simulation.md), and layers and overlays in [references/layers.md](references/layers.md).
 
 **4b. First look, confirmed.** As soon as one comparison view runs (one keyframe, one preset, the numbers in a sentence), show it to the user before any sweep, Monte Carlo or verdict: "this is the shape of the answer so far; does the direction, the kind of picture and the metrics match what you want to see?" A yes means generate the rest; a no is cheap now and expensive after thirty captures. (Unattended: skip, note it in the handover.)
 
@@ -67,7 +71,7 @@ Rules learned from fourteen explorations, each broken by at least two of them:
 - **Every bounded metric has a range check** (a share, a ratio, a probability stays within [0, 1]); a metric at 4.0 wrecked a keyframe chart once and nobody noticed before capture.
 - **A selection rule written before results can be wrong or select nobody.** Then revise it once, record the revision as `assumed`, and say so in the verdict. Don't ship a winner the rule didn't pick, and don't quietly swap rules.
 
-**6. Validate and look.** Run `node ~/.claude/skills/prototype-harvest/scripts/capture.mjs <page> --check` until it's clean, then capture key frames and view the PNGs yourself.
+**6. Validate and look.** Run `node ~/.claude/skills/proto-kit/scripts/capture.mjs <page> --check` until it's clean, then capture key frames and view the PNGs yourself.
 
 **7. Decide and hand over.**
 - Record the verdict with `P.decision(...)` and anything assumed with `P.decision(text, "assumed")`.

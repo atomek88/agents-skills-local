@@ -25,8 +25,8 @@ Needs Node 22+ and Chrome (for capture). Edits here apply in the next Claude Cod
 In a repo, ask Claude to explore, prototype, or harvest; the skills trigger from their descriptions. By hand:
 
 ```bash
-~/.claude/skills/prototype/scripts/new.sh screens my-topic          # or service · pipeline · logic · gedanken
-node ~/.claude/skills/prototype-harvest/scripts/capture.mjs prototype/my-topic/index.html --check
+~/.claude/skills/proto-kit/scripts/new.sh screens my-topic          # or service · pipeline · logic · gedanken
+node ~/.claude/skills/proto-kit/scripts/capture.mjs prototype/my-topic/index.html --check
 node ~/.claude/skills/prototype-harvest/scripts/harvest.mjs prototype/my-topic/evidence
 ```
 

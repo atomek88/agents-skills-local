@@ -2,6 +2,15 @@
 
 Versions before the repo existed are summarised from `docs/DESIGN.md`.
 
+## 0.6.0 — 2026-11-02 (decoupling; after the three owner-run experiments, see docs/WHAT_TO_CHANGE.md)
+
+- **proto-kit** is a fourth, library skill: the kit (`assets/kit`, `assets/templates`, `assets/vendor`), `new.sh`, `vendor.sh`, `shape2js.mjs`, `capture.mjs` and `kit-api.md` moved there; gedanken, prototype and prototype-harvest are process only and point at it. Symlink `~/.claude/skills/proto-kit`.
+- **Explorations live in `explore/<topic>/`**, prototypes in `prototype/<topic>/`; evidence beside each page. `new.sh --dest` overrides. `--from` copies the exploration's model files into the prototype folder so every page reads one model; the gedanken template now declares `model: ["model.js"]`.
+- One **ROUTER.md** (which skill), one **GATES.md** (stop-and-show and the unattended rule), one **DEPTH.md** (what a page must contain at layman / working / expert level) in `proto-kit/references`; the hook and the skills link to them.
+- The gedanken brief declares `MODE` (explain · compare), `LEVEL` and `TAKEAWAY` instead of `AUDIENCE`.
+- **shape.json both ways:** `P.reopen(questionId, text)` from a prototype; the topic digest shows the original question as reopened by that page.
+- `docs/BASELINE.md`: the protocol and grading for comparing a skill run with a naked prompt (blind judged review + the owner's five-minute test; G11 depth at the declared level, G12 takeaway first).
+
 ## 0.5.0 — 2026-10-24 (after round 2)
 
 **Evidence moved beside the page:** `prototype/<topic>/evidence/<page>/` (was `docs/prototypes/<topic>/<page>/`); capture's default `--out`, harvest, `new.sh --from`, selftest, lab-index and every skill text follow. Archive now removes only the page files and keeps `evidence/`. Gedanken: "simulate as little as the question needs" (walk-through → one seeded run → sweep → many seeds; Monte Carlo is not a step). `hooks/session-start.md` + a SessionStart hook in `~/.claude/settings.json` inject the routing rule and the gates into every session.

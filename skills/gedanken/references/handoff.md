@@ -19,10 +19,10 @@ P.shape({
 `capture.mjs` writes it to `prototype/<topic>/evidence/gedanken/shape.json`, along with the decisions and open questions. The prototype then starts from it:
 
 ```bash
-~/.claude/skills/prototype/scripts/new.sh screens <topic> --from prototype/<topic>/evidence/gedanken/shape.json
+~/.claude/skills/proto-kit/scripts/new.sh screens <topic> --from prototype/<topic>/evidence/gedanken/shape.json
 ```
 
-Each page gets its own `shape.<page>.js`: screen states go to the screens page; graphs (with zoom levels), entities, routes and logic states go to the others; decisions and questions (with levels and stable ids) go to the first page. A solution page closes an exploration question with `P.answer(id, text)`, and the topic digest ticks it. Nothing is retyped, and the prototype's catalogue cites the exploration's rejected options.
+Each page gets its own `shape.<page>.js`: screen states go to the screens page; graphs (with zoom levels), entities, routes and logic states go to the others; decisions and questions (with levels and stable ids) go to the first page. A solution page closes an exploration question with `P.answer(id, text)`, and the topic digest ticks it; a solution page that finds the shape wrong on a point sends it back with `P.reopen(id, text)`, and the digest shows the original as reopened. The shape is a loop, not a hand-off. Nothing is retyped, and the prototype's catalogue cites the exploration's rejected options.
 
 ## Evidence
 

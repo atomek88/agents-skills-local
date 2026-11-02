@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Scaffold a throwaway page from the kit.
 #   new.sh <starter> <topic> [--with lib,lib] [--from shape.json] [--root <repo>]
-#   starters: screens · service · pipeline · logic (prototype skill) · gedanken (gedanken skill)
+#   starters: screens · service · pipeline · logic (prototype skill → prototype/<topic>/) · gedanken (gedanken skill → explore/<topic>/)
+#   --dest:   write somewhere else
 #   libs:     elk · vega · d3 · three · hljs · mermaid   (defaults per starter below; add more any time with vendor.sh)
 #   --from:   a shape.json written by an exploration — its graphs, entities, routes, states, decisions and questions
 #             are declared in shape.js, loaded before the page's own script.
@@ -9,9 +10,11 @@
 set -euo pipefail
 starter="${1:-}"; topic="${2:-}"; shift 2 || true
 with=""; from=""; root=""
+destopt=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --with) with="$2"; shift 2 ;;
+    --dest) destopt="$2"; shift 2 ;;
     --from) from="$2"; shift 2 ;;
     --root) root="$2"; shift 2 ;;
     *) root="$1"; shift ;;   # backwards compatible: positional repo root
@@ -24,7 +27,8 @@ fi
 [[ "$topic" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "topic must be kebab-case: $topic" >&2; exit 2; }
 [[ -z "$from" || -f "$from" ]] || { echo "no such shape file: $from" >&2; exit 2; }
 root="${root:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-dest="$root/prototype/$topic"
+# explorations live in explore/<topic>/ (an explanation is not a prototype); solution pages in prototype/<topic>/
+if [[ -n "$destopt" ]]; then dest="$destopt"; elif [[ "$starter" == "gedanken" ]]; then dest="$root/explore/$topic"; else dest="$root/prototype/$topic"; fi
 mkdir -p "$dest/kit"
 cp "$here/assets/kit/"*.js "$here/assets/kit/"*.css "$dest/kit/"
 # explorations are gedanken.html; the first solution page is index.html, further ones <starter>.html
@@ -54,7 +58,9 @@ if [[ -n "$from" ]]; then
   node "$here/scripts/shape2js.mjs" "$from" --page "$starter" $first > "$dest/shape.$starter.js"
   # the exploration's model files (shape.model: ["model.js"]) — pure code the solution pages can reuse
   models="$(node -e 'const s=require(process.argv[1]); console.log([].concat(s.model||[]).join(" "))' "$(cd "$(dirname "$from")" && pwd)/$(basename "$from")")"
-  tags=""; for m in $models; do [[ -f "$dest/$m" ]] && tags+="<script src=\"$m\"></script>\n" || echo "note: model file $m not found in $dest" >&2; done
+  # the exploration's model files live beside its shape (explore/<topic>/); copy them so every page reads the same model
+  shapedir="$(cd "$(dirname "$from")" && pwd)"; xdir="$shapedir"; while [[ "$xdir" != "/" && ! -f "$xdir/$(echo "$models" | cut -d" " -f1)" ]]; do xdir="$(dirname "$xdir")"; done
+  tags=""; for m in $models; do [[ ! -f "$dest/$m" && -f "$xdir/$m" ]] && cp "$xdir/$m" "$dest/$m"; [[ -f "$dest/$m" ]] && tags+="<script src=\"$m\"></script>\n" || echo "note: model file $m not found in $dest or $xdir" >&2; done
   python3 - "$page" "$tags" "shape.$starter.js" <<'EOF'
 import sys
 p, tags, js = sys.argv[1], sys.argv[2].replace("\\n", "\n"), sys.argv[3]

@@ -1,14 +1,4 @@
 {
-  "st-gedanken/gedanken": {
-    "states": 6,
-    "scenarios": 1,
-    "visuals": 3,
-    "captures": 19,
-    "checks": 2,
-    "reached": 6,
-    "problems": 0,
-    "errors": 0
-  },
   "st-logic/index": {
     "states": 1,
     "scenarios": 2,
@@ -46,6 +36,16 @@
     "captures": 15,
     "checks": 0,
     "reached": 1,
+    "problems": 0,
+    "errors": 0
+  },
+  "st-gedanken/gedanken": {
+    "states": 6,
+    "scenarios": 1,
+    "visuals": 3,
+    "captures": 19,
+    "checks": 2,
+    "reached": 6,
     "problems": 0,
     "errors": 0
   }

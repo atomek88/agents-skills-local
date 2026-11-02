@@ -296,12 +296,13 @@ function topicSummary(dir, results) {
   const checks = results.flatMap(({ M, dir: d }) => (M.checks || []).filter((c) => !c.preset).map((c) => ({ ...c, page: basename(d) })));
   if (checks.length) { F.push("## Model checks (invariants)", "", ...checks.map((c) => `- ${c.ok ? "✓" : "✗"} ${c.name}${c.detail ? ` — ${c.detail}` : ""} · \`${c.page}\``), ""); }
   const refined = new Set([...qs.values()].map((q) => q.refines).filter(Boolean));
+  const reopened = new Map([...qs.values()].filter((q) => q.reopens).map((q) => [q.reopens, q]));
   const open = [...qs.values()].filter((q) => !answeredIds.has(q.id) && !refined.has(q.id));
   const closed = [...qs.values()].filter((q) => answeredIds.has(q.id) && !refined.has(q.id));
   F.push("## For the item's checklist", "", "Paste into the item's `## Open questions`. Answered ones are checked, with the answer and the page that answered it.", "");
   // every checklist line carries a stable id (q: question id · a: assumption hash) so a re-harvest can say what changed
   const L = [];
-  for (const q of open) L.push(`- [ ] ${q.level || "D?"} · ${q.text} <!-- q:${q.id} -->`);
+  for (const q of open) L.push(`- [ ] ${q.level || "D?"} · ${q.text}${reopened.has(q.id) ? ` ↩ reopened by \`${reopened.get(q.id).page}\`: ${reopened.get(q.id).text}` : ""} <!-- q:${q.id} -->`);
   for (const q of closed) { const a = answers.get(q.id); L.push(`- [x] ${q.level || "D?"} · ${q.text}${a ? ` → ${a.text} (\`${a.page}\`)` : ""} <!-- q:${q.id} -->`); }
   const nAssumed = new Set(results.flatMap(({ M }) => M.decisions.filter((x) => x.status !== "made").map((dc) => dc.text))).size;
   if (nAssumed) L.push(`- [ ] D? · Walk the ${nAssumed} assumed decision(s) above and object to any that are wrong <!-- a:all -->`);
