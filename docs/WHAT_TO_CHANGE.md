@@ -93,10 +93,15 @@ Today we don't know. Protocol, cheap enough to run on every owner experiment:
 
 The gates (plan; brief + first look), made/assumed decisions, fixtures, structural variants, `P.check` with hand cases, the contract (every view a URL, declare don't draw, deterministic), the crawl as proof of reachability, model-first-in-Node. Every run named these as the parts that worked.
 
+## 4b. Baseline results (2026-11-02) — see `experiments/2026-11-02-baseline-summary.md`
+
+Three naked-prompt controls were run and blind-reviewed. The skills won every rigour criterion (judged 18/12, 20/11, 19/16) and lost the hand-off recommendation in two of three: a self-studier gets the naked explanation (answer first, real biology, sources), a builder gets the naked hands-free prototype (time, numbers, consistent moments). The skills won the hand-off only for the design decision (data hub). The gap sits on G12 takeaway-first, G11 depth as real-world quantities, and time in prototypes; a fourth finding is framing drift (the data-hub exploration answered the clause it could simulate, not the one the user led with). This confirms §A and moves C1–C2 (stimulus, flows with time) into phase 1.
+
 ## 5. Order of work
 
-**Phase 1 (one session, before the next owner experiment):** A (modes, summary-first, level/takeaway in the brief, panel off, scope by mode), output folder by mode, `PROCESS.md` + `SUMMARY.md` generation, ROUTER/GATES extraction, the kit faults in C9, baseline protocol written and run on the three folders.
-**Phase 2:** proto-kit extraction (B), stimulus + flows + `macos`/`chat` frames (C1–C3), quickrefs (D).
+**Done (0.6.0):** B (proto-kit, explore/, ROUTER/GATES/DEPTH, P.reopen), LEVEL/TAKEAWAY in the brief, BASELINE.md written and run on the three folders.
+**Phase 1 (next):** A (explain mode template: summary first, the one picture, real-world quantities and sources, panel off, scope by mode; summary-first for compare too), the brief-gate clause check, C1 stimulus API with a review-only tray, C2 flows in the frame with durations and a timing table, `PROCESS.md` + `SUMMARY.md` generation, the kit faults in C9, rubric: time and quantified rules into P5/G11, G12 on the first screen.
+**Phase 2:** `macos`/`chat` frames (C3), quickrefs (D).
 **Phase 3:** canvas starter, composition, fidelity, questions-about, artifact hand-over (C4–C8); round 3 with baselines.
 
 **DECIDE** before phase 1: explain vs explain+imagine (A); baseline-first (E).
