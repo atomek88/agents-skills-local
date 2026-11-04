@@ -9,7 +9,7 @@
  *   3. crawl   — clicks every link/button on every reachable view like a user would and verifies it lands where
  *                the manifest says (push/sheet/root/back semantics); steps every scenario with Next. Writes crawl.json.
  *   4. capture — switches views in place (no reloads) and screenshots exactly the rendered frame/canvas.
- *   --check stops after step 3 (still writes crawl.json). Default --out: <repo>/prototype/<topic>/evidence[/<page>].
+ *   --check stops after step 3 (still writes crawl.json). Default --out: evidence/<page>/ beside the page (explore/<topic>/ or prototype/<topic>/).
  *   Break glass: --timeout raises the whole-run watchdog (default 10 min); a view that does not render within
  *   --view-timeout seconds (default 30) is marked failed and the run continues. Phase timings are printed at the end.
  *   Writes <out>/manifest.json, crawl.json, png/<capture-id>.png, contact.html. Exit 1 on any problem.

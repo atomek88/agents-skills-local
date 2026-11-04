@@ -53,7 +53,7 @@
       return this;
     },
     /** The answer in one paragraph, in the reader's words, plus one line per view saying what it adds. Rendered by Kit.summary(), written to SUMMARY.md by capture. */
-    summary(text, lines = []) { this._summary = { text, lines }; return this; },
+    summary(text, lines = [], opts = {}) { this._summary = { text, lines, html: !!opts.html }; return this; },
     /** Explain mode's handover: claims, each citing the view that shows it and its status. { claims: [{ text, view, status: "established"|"contested"|"speculative" }] } */
     explain(def) { this._explain = { claims: [], ...def }; return this; },
     /** An input that is not a tap: voice, gaze, time, push, network… Rendered in a review-only tray (hidden in screenshots, crawled like a door) and harvested as the input vocabulary.
@@ -599,7 +599,7 @@
     /** Seeded random in [0,1) whose state lives in the model (m.__seed) — deterministic and safe to structuredClone. */
     rand(m) { let t = (m.__seed = (m.__seed + 0x6d2b79f5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; },
     /** The summary block: P.summary's paragraph and its "what you will see" lines. Put it first on the page. */
-    summary() { const sm = P._summary; if (!sm) return ""; return `<div class="pk-summary"><p>${esc(sm.text)}</p>${sm.lines.length ? `<ul>${sm.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}</div>`; },
+    summary() { const sm = P._summary; if (!sm) return ""; const t = (x) => (sm.html ? x : esc(x)); return `<div class="pk-summary"><p>${t(sm.text)}</p>${sm.lines.length ? `<ul>${sm.lines.map((l) => `<li>${t(l)}</li>`).join("")}</ul>` : ""}</div>`; },
     /** An inline control for one P.param, placed on the canvas next to the picture it changes (the panel stays off). */
     slider(name) { const d = P.paramDefs[name]; if (!d) return ""; return `<label class="pk-inline-param"><span>${esc(d.label || name)}</span>${d.type === "toggle" ? `<input type="checkbox" ${P.params[name] ? "checked" : ""} data-pk-param="${esc(name)}">` : `<input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${esc(P.params[name])}" data-pk-param="${esc(name)}"><b>${esc(P.params[name])}${esc(d.unit || "")}</b>`}</label>`; },
     stub(title, items = []) {

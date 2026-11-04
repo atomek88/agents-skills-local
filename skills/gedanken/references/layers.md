@@ -41,3 +41,7 @@ P.graph("system", { …, overlays: {
 Each overlay becomes its own state (`#/zoom-system~load`) and capture. Common overlays: **data** (what crosses each edge), **ownership** (teams), **trust boundary**, **failure** (blast radius, SPOFs), **latency/cost** (edge labels), **change** (what this proposal touches; `dimOthers: true`).
 
 Overlay values can come from the simulation (bottleneck, utilisation) so structure and behaviour meet on one picture. That's often the clearest single image an exploration produces.
+
+## Size
+
+A chain of more than ~5 ranks: `direction: "TB"`, or split it into zoom levels. ELK reserves an edge-label lane per layer, so a labelled LR graph of 8 nodes captures at 5,000–8,000 px wide; TB of the same graph is ~3,500 px tall, which still reads. Fewer labels on edges helps more than either.

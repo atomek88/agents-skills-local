@@ -4,9 +4,9 @@ The brief declares `LEVEL` and `TAKEAWAY`. The level sets what counts as an answ
 
 | Level | The page must contain | A takeaway sounds like |
 |---|---|---|
-| **layman** | one mechanism, one picture, everyday words; the one place the simple story breaks | "brown isn't a switch, it's a dial with many small hands on it" |
-| **working** | the mechanism *and* its regime boundaries (when it holds, when it doesn't), the quantities that set them, one worked case the reader can redo by hand | "one big locus plus many small ones: two light-eyed parents get a brown child whenever the background sum crosses the threshold; here is the sum" |
-| **expert** | the competing models the field actually holds, the quantitative regime where each wins, what evidence would distinguish them, which claims are established / contested / speculative, and the open question the author would work on next | "the liability-threshold model and the major-gene-plus-background model predict the same sibling correlation but differ in the twin-discordance tail; 2–3% discordance is the discriminating number and nobody has the sample to call it" |
+| **layman** | one mechanism, one picture, everyday words; the one place the simple story breaks | "a vaccine protects the unvaccinated too, because an outbreak needs enough people to pass through; below that number it fizzles" |
+| **working** | the mechanism *and* its regime boundaries (when it holds, when it doesn't), the quantities that set them, one worked case the reader can redo by hand | "the threshold is 1 − 1/R₀: measles at R₀ ≈ 15 needs ~93% immune, flu at ~1.5 needs ~33%; here is the arithmetic for one town" |
+| **expert** | the competing models the field actually holds, the quantitative regime where each wins, what evidence would distinguish them, which claims are established / contested / speculative, and the open question the author would work on next | "homogeneous-mixing and contact-network models give the same threshold for a well-mixed town and diverge on a clustered one; the discriminating observation is outbreak size in pockets just above the mean coverage, and the data that would settle it is rarely collected at that resolution" |
 
 ## At the expert level
 

@@ -79,7 +79,7 @@ if [[ ! -e "$dest/PROTOTYPE.md" ]]; then
 
 Exploration and prototype pages for one topic. Open any \`.html\` here by double-click.
 When a verdict is reached, the **prototype-harvest** skill distills every page into an evidence pack in
-\`prototype/$topic/evidence/\`; with the user's consent this folder is then archived to branch \`prototype/$topic\` (unattended runs keep it on the current branch).
+\`evidence/\` beside each page; with the user's consent the page files are then archived to branch \`prototype/$topic\` (unattended runs keep it on the current branch).
 EOF
 fi
 echo "$page"

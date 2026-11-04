@@ -20,7 +20,7 @@ Both open with the answer: the first view is `summary` (`Kit.summary()` renders 
 
 ## Read in this order
 
-SKILL.md (this) → [references/thinking.md](references/thinking.md) → the kit's [one-page call list for explorations](../proto-kit/references/kit-api.md#calls-an-exploration-uses) → only then the template that `new.sh` scaffolds (it is documentation: a worked example to replace, not a skeleton to fill). Read [simulation.md](references/simulation.md) before writing the model and [representations.md](references/representations.md) before the visual brief. Everything else in kit-api.md is reference for when a call surprises you.
+SKILL.md (this) → [ROUTER](../proto-kit/references/ROUTER.md), [GATES](../proto-kit/references/GATES.md) and [DEPTH](../proto-kit/references/DEPTH.md) (short; the brief needs them) → [references/thinking.md](references/thinking.md) → the kit's [one-page call list for explorations](../proto-kit/references/kit-api.md#calls-an-exploration-uses) → only then the template that `new.sh` scaffolds (it is documentation: a worked example to replace, not a skeleton to fill). Read [simulation.md](references/simulation.md) before writing the model and [representations.md](references/representations.md) before the visual brief. Everything else in kit-api.md is reference for when a call surprises you.
 
 ## Triage
 
@@ -85,7 +85,7 @@ Rules learned from fourteen explorations, each broken by at least two of them:
 **7. Decide and hand over.**
 - Record the verdict with `P.decision(...)` and anything assumed with `P.decision(text, "assumed")`.
 - Record open points with `P.question(text, { level: "D2" })`; the level is optional (Anaxi projects, see the reference above).
-- Declare `P.shape({ approach, rejected, graphs, entities, routes, states })`. Fill only the slots the exploration actually discovered; empty is honest. This becomes `shape.json`; see [references/handoff.md](references/handoff.md).
+- **Compare mode:** declare `P.shape({ approach, rejected, graphs, entities, routes, states })`. **Explain mode:** `P.explain({ claims })` instead; no shape. Fill only the slots the exploration actually discovered; empty is honest. This becomes `shape.json`; see [references/handoff.md](references/handoff.md).
 - **Each claim in the verdict cites a view that displays the number** ("sweep · coverage panel · flips at 40%", "compare · step 60 · stressed"); a citation to a keyframe that doesn't show the figure is worse than none. The verdict names its own counter-evidence (the preset or seed where the winner does worst) and what the model does not cover. **shape.json lists only what a view shows**: no headers, admin pages, HUDs or fields the exploration never ran; anything asserted from the framing is `assumed`.
 - Hand over: the page path, the verdict in one sentence, the evidence for it, what the model does **not** cover, and the next step (prototype from the shape, or harvest as evidence).
 

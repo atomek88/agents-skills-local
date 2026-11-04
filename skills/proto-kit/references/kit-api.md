@@ -38,7 +38,7 @@ The kit is copied into `prototype/<topic>/kit/` by `new.sh`. Load order in a pag
 - `P.param(name, { min, max, step, default, label })` · `P.preset(name, values)` (a preset sets every param)
 - `P.scenario(id, { init(params), steps:[{ label, apply(m, params, i), note }], keyframes, presets:true, render(ctx), after(ctx) })` — `steps` is an array (`Array.from({ length: n }, …)` for n steps); each step's `apply` returns the next model
 - `Model.rand(m)` from model.js (same generator as `Kit.rand`; model.js runs in Node)
-- `P.runScenario(id, params, n)` → model after n steps · `P.check(name, (api) => ({ ok, detail }))`, evaluated per preset · `P.runChecks()`
+- `P.runScenario(id, params, n)` → model after n steps · `P.check(name, (params) => ({ ok, detail }))`, evaluated per preset · `P.runChecks()`
 - `P.state(id, { presets:true, render(ctx), after(ctx) })` for sweeps, matrices and Monte Carlo views
 - `P.chart(id, { type, data, spec })` + `Chart.render(el, id)` (registered charts are harvested as `charts/*.vl.json`; `Chart.matrix/timeline/sankey` output is picture-only unless also registered) · `Chart.vega(el, spec)` · `Chart.timeline(el, items, { domain, xAxis })`
 - `P.graph(id, { nodes, edges, overlays })` + `P.zoom(graphId, { title, parent })` (node graphs and sequences)
