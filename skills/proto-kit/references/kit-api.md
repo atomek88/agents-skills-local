@@ -27,6 +27,9 @@ The kit is copied into `prototype/<topic>/kit/` by `new.sh`. Load order in a pag
 - **`Chart.render(el, id, { spec })`** shallow-merges `spec` over the registered one; to change one encoding, clone and edit. `Chart.timeline` takes `domain: [min, max]` and `xAxis` for the time scale.
 - **ELK** (vendored `elk`) reserves an edge-label lane per layer: wide LR graphs get very wide and the capture widens with them. Use it for `parent:` nesting; otherwise the built-in layout, `direction: "TB"`, or zoom levels.
 - **`P.idle()`** waits for `P.async` promises and gives up after 20 s with a render error, so a stuck chart can't hang a capture.
+- **Panel modes:** `P.init({ panel })` is `off` (reader: canvas + a thin prev/next bar; explorations default here), `min` (title, now, map; prototypes default here) or `full` (params, log, harvest). Controls on the canvas: `Kit.slider(name)` for a declared `P.param`; `P.param(name, { type: "toggle" })` renders a checkbox.
+- **Summary, claims, flows, stimuli:** `P.summary(text, lines)` + `Kit.summary()`; `P.explain({ claims: [{ text, view, status }] })`; `P.flow(id, { steps: [{ state, model, stimulus, dur, note }] })` (a scenario that renders each step in the device frame under a moments strip); `P.stimulus(kind, label, { to, act })` (a `.pk-sim` tray: hidden in screenshots via `html.pk-shot`, visible and crawled during the crawl). capture.mjs writes `SUMMARY.md` and appends to `PROCESS.md` beside the page on every run.
+- **Replies travel against edges:** `hop: [api, agent]` on a graph that has `agent → api` runs the token backwards; no reverse edge needed. `Kit.table(rows, { raw: ["col"] })` leaves those cells' HTML unescaped (pills, badges).
 - **Decisions can be computed.** `P.decision` runs at script load, so a verdict computed from the model (run it at load; ~100 ms is fine) stays true under every preset. Captions should be computed the same way.
 
 ## Calls an exploration uses

@@ -39,13 +39,23 @@
     "problems": 0,
     "errors": 0
   },
-  "st-gedanken/gedanken": {
+  "st-compare/gedanken": {
     "states": 6,
     "scenarios": 1,
     "visuals": 3,
     "captures": 19,
     "checks": 2,
     "reached": 6,
+    "problems": 0,
+    "errors": 0
+  },
+  "st-gedanken/gedanken": {
+    "states": 4,
+    "scenarios": 1,
+    "visuals": 1,
+    "captures": 9,
+    "checks": 0,
+    "reached": 4,
     "problems": 0,
     "errors": 0
   }

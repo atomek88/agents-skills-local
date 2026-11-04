@@ -11,9 +11,9 @@ cap="$here/skills/proto-kit/scripts/capture.mjs"
 harv="$here/skills/prototype-harvest/scripts/harvest.mjs"
 rm -rf "$out"; mkdir -p "$out"
 fail=0; t0=$(date +%s)
-for s in screens service pipeline logic gedanken; do
+for s in screens service pipeline logic gedanken compare; do
   topic="st-$s"
-  page="$("$new" "$s" "$topic" --root "$out")" || { echo "✗ $s: new.sh failed"; fail=1; continue; }
+  if [[ "$s" == "compare" ]]; then page="$("$new" gedanken "$topic" --mode compare --root "$out")"; else page="$("$new" "$s" "$topic" --root "$out")"; fi || { echo "✗ $s: new.sh failed"; fail=1; continue; }
   pdir="$(dirname "$page")/evidence/$(basename "$page" .html)"
   if ! node "$cap" "$page" --out "$pdir" > "$out/$s.log" 2>&1; then
     # Chrome occasionally fails to come up right after another instance exited; one retry

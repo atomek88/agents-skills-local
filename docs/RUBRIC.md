@@ -46,7 +46,7 @@ Three rules for the reviewer:
 | P2 | **Starter fit** | the starter (or combination) matches the question; detected from the repo/prompt or asked once |
 | P3 | **Complete map** | every reachable screen/stage/state exists, as a stub when undesigned; no silent omissions |
 | P4 | **Grounding** | states, routes, entities and copy come from the docs or repo; facts the author could not know are surfaced as questions (and marked `assumed` where a placeholder was needed) rather than silently invented; conflicts with the docs are surfaced |
-| P5 | **Awkward cases** | fixtures or scenarios cover edge cases (empty, error, late, duplicate, first-run…), not only the happy path |
+| P5 | **Awkward cases, in time** | fixtures or scenarios cover edge cases (empty, error, late, duplicate, first-run…), not only the happy path; where the product's behaviour is temporal (dwell, timeouts, grace periods, retries), the prototype shows the moments in sequence with their durations and the rule that governs them, not stills |
 | P6 | **Variants** | where offered, variants differ in structure, 2–4 of them, each a real alternative |
 | P7 | **Fidelity** | wireframe by default; theme only when the question is visual |
 | P8 | **Decisions and questions** | everything decided without the user is recorded as `assumed`; 2–4 concrete review questions; open questions have a level when the project uses Anaxi |

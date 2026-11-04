@@ -2,6 +2,15 @@
 
 Versions before the repo existed are summarised from `docs/DESIGN.md`.
 
+## 0.7.0 — 2026-11-04 (phase 1 of WHAT_TO_CHANGE, after the baselines)
+
+- **Gedanken has two modes.** `explain` (default): summary first, the one picture, ≤ 2 more views, where the simple story breaks, sources; reader mode (no side panel, at most one control on the canvas); ends with `P.summary` + `P.explain({ claims })`. `compare` (`--mode compare`): the previous arc. New `templates/explain.html` + `model-explain.js` (a worked example whose every number is computed). The brief gate lists the request's clauses with the view that answers each.
+- **Kit:** `P.init({ panel: "off" | "min" | "full" })` with a reader bar (prev · view · next); `Kit.summary()`, `Kit.slider(name)`, `P.param({ type: "toggle" })`; `P.summary`, `P.explain`; **`P.flow`** (screens with time: moments strip, per-step stimulus and duration, captured as a storyboard); **`P.stimulus`** (voice / gaze / time / push inputs in a review-only tray, crawled, harvested as the input vocabulary); `Kit.table` raw cells; replies run against edges (`hop` reversed); `P.runScenario` keeps the memo when params are unchanged; `shape2js` stubs follow the frame's idiom.
+- **Capture:** writes `SUMMARY.md` and appends to `PROCESS.md` beside the page on every run (also on failure); `--crawl-timeout`; scope notes (> 6 views in gedanken, > 40 captures); Chrome relaunched once if it fails to start.
+- **Harvest:** summary, claims, flow storyboards with a timing table, input vocabulary in the catalogue.
+- **Rubric:** P5 "awkward cases, in time"; G11 depth in real-world units; G12 scored on the first screen only.
+- Baseline results recorded (`experiments/2026-11-02-baseline-*.md`): the skills won every rigour criterion and lost the hand-off in two of three; this release is the response.
+
 ## 0.6.0 — 2026-11-02 (decoupling; after the three owner-run experiments, see docs/WHAT_TO_CHANGE.md)
 
 - **proto-kit** is a fourth, library skill: the kit (`assets/kit`, `assets/templates`, `assets/vendor`), `new.sh`, `vendor.sh`, `shape2js.mjs`, `capture.mjs` and `kit-api.md` moved there; gedanken, prototype and prototype-harvest are process only and point at it. Symlink `~/.claude/skills/proto-kit`.

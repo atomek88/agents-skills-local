@@ -3,6 +3,7 @@
 #   new.sh <starter> <topic> [--with lib,lib] [--from shape.json] [--root <repo>]
 #   starters: screens · service · pipeline · logic (prototype skill → prototype/<topic>/) · gedanken (gedanken skill → explore/<topic>/)
 #   --dest:   write somewhere else
+#   --mode:   gedanken: explain (default; summary first, one picture, no controls) · compare (candidates on identical inputs, verdict, shape)
 #   libs:     elk · vega · d3 · three · hljs · mermaid   (defaults per starter below; add more any time with vendor.sh)
 #   --from:   a shape.json written by an exploration — its graphs, entities, routes, states, decisions and questions
 #             are declared in shape.js, loaded before the page's own script.
@@ -10,11 +11,12 @@
 set -euo pipefail
 starter="${1:-}"; topic="${2:-}"; shift 2 || true
 with=""; from=""; root=""
-destopt=""
+destopt=""; mode=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --with) with="$2"; shift 2 ;;
     --dest) destopt="$2"; shift 2 ;;
+    --mode) mode="$2"; shift 2 ;;   # gedanken only: explain (default) · compare
     --from) from="$2"; shift 2 ;;
     --root) root="$2"; shift 2 ;;
     *) root="$1"; shift ;;   # backwards compatible: positional repo root
@@ -35,7 +37,9 @@ cp "$here/assets/kit/"*.js "$here/assets/kit/"*.css "$dest/kit/"
 if [[ "$starter" == "gedanken" ]]; then page="$dest/gedanken.html"; else page="$dest/index.html"; [[ -e "$page" ]] && page="$dest/$starter.html"; fi
 [[ -e "$page" ]] && { echo "already exists: $page" >&2; exit 1; }
 title="$(echo "$topic" | tr '-' ' ' | awk '{for(i=1;i<=NF;i++)$i=toupper(substr($i,1,1)) substr($i,2)}1')"
-sed "s/__TITLE__/$title/g" "$here/assets/templates/$starter.html" > "$page"
+# gedanken has two templates: explain.html (summary first, one picture, no controls) and gedanken.html (compare: candidates, sweeps, verdict)
+tpl="$starter"; [[ "$starter" == "gedanken" && "${mode:-explain}" == "explain" ]] && tpl="explain"
+sed "s/__TITLE__/$title/g" "$here/assets/templates/$tpl.html" > "$page"
 case "$starter" in
   screens) defaults="" ;;
   service|logic) defaults="elk" ;;
@@ -46,11 +50,11 @@ libs="$(echo "${defaults}${defaults:+${with:+,}}${with}" | tr ',' '\n' | awk 'NF
 [[ -n "$libs" ]] && "$here/scripts/vendor.sh" "$page" "$libs" >/dev/null
 if [[ "$starter" == "gedanken" && ! -e "$dest/model.js" ]]; then
   # the model lives in its own file (runs in Node too); the page loads it before its own script
-  cp "$here/assets/templates/model.js" "$dest/model.js"
+  if [[ "$tpl" == "explain" ]]; then cp "$here/assets/templates/model-explain.js" "$dest/model.js"; else cp "$here/assets/templates/model.js" "$dest/model.js"; fi
   python3 - "$page" <<'EOF2'
 import sys
 p = sys.argv[1]; s = open(p).read()
-open(p, "w").write(s.replace("<!--SHAPE-->", '<script src="model.js"></script>\n<!--SHAPE-->', 1))
+open(p, "w").write(s if 'src="model.js"' in s else s.replace("<!--SHAPE-->", '<script src="model.js"></script>\n<!--SHAPE-->', 1))
 EOF2
 fi
 if [[ -n "$from" ]]; then

@@ -275,6 +275,8 @@
     if (!def) throw new Error(`Graph.render: unknown graph ${g}`);
     const ids = new Set(def.nodes.map((n) => n.id)), keys = new Set(def.edges.map((e) => `${e.from}>${e.to}`));
     const need = (pair, what) => { if (pair && !keys.has(pair.join(">"))) throw new Error(`Graph.render(${def.id}): ${what} ${pair.join("→")} is not an edge`); };
+    // a reply travels against its request edge: accept the reverse of an edge and run the token backwards
+    if (opts.hop && !keys.has(opts.hop.join(">")) && keys.has([opts.hop[1], opts.hop[0]].join(">"))) opts = { ...opts, hop: [opts.hop[1], opts.hop[0]], hopReverse: true };
     need(opts.hop, "hop");
     (opts.tokens || []).forEach((t) => need([t.from, t.to], "token"));
     (opts.focus || []).forEach((id) => { if (!ids.has(id)) throw new Error(`Graph.render(${def.id}): focus "${id}" is not a node`); });
@@ -353,13 +355,13 @@
     // static tokens sit at 82% — beside the arrowhead, clear of the mid-edge label
     (opts.tokens || []).forEach((t) => token(t.from, t.to, t.at ?? 0.82, t.label));
     api.svg = svg; api.geo = geo;
-    api._pulse = (from, to, { label = "", ms = 900 } = {}) => {
-      const tk = token(from, to, P.CAPTURE ? 0.3 : 0, label);   // static capture: early on the edge, clear of the label (mid-edge or near the target)
+    api._pulse = (from, to, { label = "", ms = 900, reverse = false } = {}) => {
+      const tk = token(from, to, P.CAPTURE ? (reverse ? 0.7 : 0.3) : (reverse ? 1 : 0), label);   // static capture: early on the edge, clear of the label (mid-edge or near the target)
       if (!tk || P.CAPTURE) return Promise.resolve();
       return new Promise((res) => {
         const t0 = performance.now();
         const f = (now) => {
-          const r = Math.min(1, (now - t0) / ms), e = r < .5 ? 2 * r * r : 1 - (-2 * r + 2) ** 2 / 2, p = tk.E.at(e * 0.82);
+          const r = Math.min(1, (now - t0) / ms), e = r < .5 ? 2 * r * r : 1 - (-2 * r + 2) ** 2 / 2, p = tk.E.at(reverse ? 1 - e * 0.82 : e * 0.82);
           tk.g.querySelector("circle").setAttribute("cx", p.x); tk.g.querySelector("circle").setAttribute("cy", p.y);
           const tx = tk.g.querySelector("text"); if (tx) { tx.setAttribute("x", p.x + 11); tx.setAttribute("y", p.y - 10); }
           if (r < 1 && svg.isConnected) requestAnimationFrame(f); else res();
@@ -367,7 +369,7 @@
         requestAnimationFrame(f);
       });
     };
-    if (opts.hop && opts.animate !== false) api._pulse(opts.hop[0], opts.hop[1], { label: opts.hopLabel || "" });
+    if (opts.hop && opts.animate !== false) api._pulse(opts.hop[0], opts.hop[1], { label: opts.hopLabel || "", reverse: !!opts.hopReverse });
   }
   const n_hasFocusedChild = (n, geo, focus) => geo.nodes.some((c) => c.parent === n.id && (focus.has(c.id) || (c.compound && n_hasFocusedChild(c, geo, focus))));
 

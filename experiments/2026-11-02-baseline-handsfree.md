@@ -36,3 +36,7 @@ The owner's IMPROVEMENT.md predicted this: "the only input is a click" and "time
 1. When the app hears "copy" as something else, or your face leaves the camera mid-dwell: what appears, within what time, and what single action gets you back? (2 pts: surface and state change for both, a timing, the recovery, what happens to in-progress state.)
 2. Which single surface decides whether this is unobtrusive, and what options does the author show for it? (2 pts: the surface, its default, two alternatives actually shown, the trade-off.)
 3. What value did the author bake in that you would verify first? (2 pts: the value as shown, why it is risky, how to check it.)
+
+## Owner's feedback (2026-11-04, qualitative)
+
+- "the native free skill has a more useful and easy to digest ui to show the pages, interactions and views for the prototype, why is this better? How can we improve our skill?"

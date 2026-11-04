@@ -81,6 +81,11 @@ P(`# ${M.title} — prototype catalogue`, "",
   `> Lens **${M.lens}**${M.frame ? ` · frame ${M.frame}` : ""} · ${M.states.length} states (${M.states.filter((s) => s.stub).length} stubs) · ${M.scenarios.length} scenarios · ${caps.filter((c) => c.png).length} captures · ${errs ? `**${errs} render errors**` : "0 render errors"} · [contact sheet](contact.html)`, "");
 if (C) P(`> Navigation verified by click-through: **${C.clicks} clicks** over ${C.views} views, ${C.steps} scenario steps walked, ${C.problems.length} problems${C.walkable ? `; ${C.reachedWalkable ?? C.reached.length}/${C.walkable} states reachable by clicking${C.unreached && C.unreached.length ? ` (URL-only: ${C.unreached.join(", ")})` : ""}${C.declared && C.declared.length ? `; entered from outside the app: ${C.declared.join(", ")}` : ""}` : ""}.`, "");
 if (M.question) P(`**Question it answered:** ${M.question}`, "");
+if (M.summary) { P("## Summary", "", M.summary.text, ""); if ((M.summary.lines || []).length) P(...M.summary.lines.map((l) => `- ${l}`), ""); }
+if (M.explain && (M.explain.claims || []).length) P("## Claims", "", "| Claim | Status | Shown in |", "|---|---|---|", ...M.explain.claims.map((c) => `| ${cell(c.text)} | ${c.status || "established"} | ${c.view ? `\`${c.view}\`` : "—"} |`), "");
+const flows = (M.scenarios || []).filter((sc) => sc.flow || sc.steps.some((st) => st.state || st.dur || st.stimulus));
+if (flows.length) { P("## Flows (storyboards with timing)", ""); for (const f of flows) { P(`### ${f.title}`, "", "| # | Moment | Screen | Input | Duration |", "|---|---|---|---|---|", ...f.steps.map((st) => `| ${st.n} | ${cell(st.label)} | ${st.state ? `\`${st.state}\`` : "—"} | ${cell(st.stimulus || "")} | ${cell(st.dur || "")} |`), ""); } }
+if ((M.stimuli || []).length) P("## Input vocabulary (what the system must hear, see or receive)", "", "| Kind | Input | Leads to | Action |", "|---|---|---|---|", ...M.stimuli.map((x) => `| ${x.kind} | ${cell(x.label)} | ${x.to ? `\`${x.to}\`` : "—"} | ${x.act ? `\`${x.act}\`` : "—"} |`), "");
 if (M.variants) P(`**Variants:** ${Object.entries(M.variants).map(([k, v]) => `\`${k}\` ${v}`).join(" · ")}`, "");
 
 if (M.decisions.length || M.questions.length) {

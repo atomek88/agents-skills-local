@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- EXPLANATION (throwaway) · scaffolded by new.sh gedanken --mode explain · a worked example to replace.
+     The arc: summary (the answer first) → the one picture that carries the idea → at most two views that change one thing → where the simple story breaks → sources.
+     No candidates, no verdict, no sliders unless one control IS the idea (put it on the canvas with Kit.slider). Reader mode: no side panel. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__TITLE__</title>
+  <link rel="stylesheet" href="kit/kit.css">
+  <!--VENDOR-->
+  <style>
+    .ex-figure { border: 1.5px solid var(--pk-line); border-radius: 14px; padding: 14px 16px; margin: 12px 0; }
+    .ex-figure h3 { margin: 0 0 8px; font-size: 14px; }
+    .ex-cap { font-size: 13.5px; color: var(--pk-ink-2); line-height: 1.5; margin: 8px 0 0; }
+    .ex-breaks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .ex-breaks div { border-left: 3px solid var(--pk-accent); padding: 6px 12px; font-size: 14px; line-height: 1.5; }
+    .ex-src { font-size: 13.5px; line-height: 1.6; } .ex-src li { margin-bottom: 4px; }
+    .ex-tag { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; padding: 2px 7px; border-radius: 999px; background: var(--pk-accent-soft); color: var(--pk-accent); margin-right: 6px; }
+  </style>
+</head>
+<body>
+<script src="kit/kit.js"></script>
+<script>
+P.init({
+  title: "__TITLE__",
+  lens: "gedanken",
+  mode: "explain",
+  level: "working",                 // layman · working · expert — what the page must contain at each level: proto-kit/references/DEPTH.md
+  question: "Why does the single snake queue at a bank feel faster than one line per teller, when both have the same tellers?",
+  start: "summary",
+  panel: "off",                     // reader mode: canvas + a thin prev/next bar; the review panel is for prototypes
+});
+</script>
+<script src="kit/charts.js"></script>
+<script src="model.js"></script>
+<!--SHAPE-->
+<script>
+/* The model is tiny and lives in model.js so the one number the page quotes is computed, not typed. */
+const waits = Model.compare(Model.defaults);   // means and longest waits, minutes, from one seeded morning
+const longest = Model.longest(Model.defaults);   // who waited longest on each floor, and why
+
+/* ============ 1. SUMMARY — the answer first, in the reader's words; one line per view saying what it adds ============ */
+P.summary(
+  `A single queue feels faster because nobody can get stuck behind one slow customer. With separate lines, the line you pick is a bet; with one queue, the next free teller takes the next person, so a slow customer delays everyone a little instead of a few people a lot. The average wait barely changes (${waits.perLine} vs ${waits.single} minutes in the example below); the longest wait changes a lot (${waits.worst} minutes vs ${waits.worstSingle}).`,
+  ["Picture: two bank floors on the same morning, one with a snake queue, one with a line per teller.",
+   "Walk-through: the same slow customer arrives at 10:14 in both; follow who waits.",
+   "Where it breaks: when tellers aren't interchangeable, or when walking to the far teller costs more than the wait."]);
+P.state("summary", { title: "The short version", group: "Explain", render: () => `
+  <h1>Why one queue feels faster</h1>
+  ${Kit.summary()}
+  <p class="ex-cap">Level: working knowledge. The technical name for the idea is <i>pooling</i> (queueing theory); you don't need the term to use it.</p>` });
+
+/* ============ 2. THE PICTURE — the one view that carries the idea; the caption says what you are looking at BEFORE the chart ============ */
+P.state("picture", { title: "Two floors, one morning", group: "Explain", render: () => `
+  <h1>Two floors, one morning</h1>
+  <p class="pk-lede">What you are looking at: the same 40 customers with the same service times, arriving at the same minutes, served by three tellers. Left: one queue. Right: a line per teller, each customer picking the shortest line on arrival. Bars are how long each customer waited.</p>
+  <div class="ex-figure"><h3>Minutes waited per customer</h3><div class="ex-chart"></div>
+    <p class="ex-cap">The slow customer (14th to arrive, ${Model.defaults.slow} minutes at the counter) is the orange bar. On the right, the longest wait of the morning is ${waits.worst} minutes (customer ${longest.lines.n}, in teller ${longest.lines.teller}'s line); on the left the queue flows around any blocked teller and the longest wait is ${waits.worstSingle} (customer ${longest.single.n}).</p></div>
+  <p class="ex-cap">Try the only control that matters: ${Kit.slider("slow")} how long the slow customer takes. Below about 4 minutes the two floors look alike.</p>`,
+  after: (ctx) => Chart.vega(ctx.el.querySelector(".ex-chart"), { ...WAITS_SPEC, data: { values: Model.perCustomer(P.params) } }) });
+P.param("slow", { label: "slow customer, minutes", min: 1, max: 15, step: 1, value: 9 });
+const WAITS_SPEC = { mark: "bar", height: 160, width: 420, encoding: {
+    x: { field: "n", type: "ordinal", title: "customer, in order of arrival", axis: { labelExpr: "datum.value % 5 == 0 ? datum.value : ''" } }, y: { field: "wait", type: "quantitative", title: "minutes waited" },
+    column: { field: "floor", type: "nominal", title: null, sort: ["one queue", "a line per teller"] }, color: { field: "slow", type: "nominal", legend: null, scale: { range: ["#9a968f", "#d9822b"] } } } };
+P.chart("waits", { type: "bars", data: Model.perCustomer(Model.defaults), spec: WAITS_SPEC });   // registered so harvest keeps the data
+
+/* ============ 3. WALK-THROUGH — a hand-stepped flow, no randomness: follow one customer ============ */
+P.scenario("follow", { title: "Follow the 10:14 customer", group: "Explain", desc: "The slow customer arrives at 10:14 on both floors.",
+  init: () => Model.init(P.params),
+  steps: [
+    { label: "10:14 · arrives", apply: (m) => Model.step(m, P.params, 0), note: "Both floors: teller 2 is free; the slow customer goes there." },
+    { label: "10:15 · three more arrive", apply: (m) => Model.step(m, P.params, 1), note: "Right floor: the shortest line is teller 2's, so they queue behind the slow customer." },
+    { label: "10:20 · tellers 1 and 3 go idle", apply: (m) => Model.step(m, P.params, 2), note: "Left: the next in the single queue walks to them. Right: the three are stuck; the other lines are empty." },
+    { label: "10:23 · the slow customer leaves", apply: (m) => Model.step(m, P.params, 3), note: "Right: the three behind the slow customer waited the longest of the morning. Left: a couple of minutes each." },
+  ],
+  render: (ctx) => `<div class="ex-figure">${Model.floorView(ctx.model)}</div>` });
+
+/* ============ 4. WHERE THE SIMPLE STORY BREAKS — the limits, in the reader's units ============ */
+P.state("breaks", { title: "Where it breaks", group: "Explain", render: () => `
+  <h1>Where the simple story breaks</h1>
+  <div class="ex-breaks">
+    <div><b>Tellers aren't interchangeable.</b> If only teller 3 handles mortgages, a single queue sends mortgage customers to the wrong window; you need one queue per skill, which is separate lines again.</div>
+    <div><b>Walking costs more than waiting.</b> In a supermarket the far lane is 40 metres away; the pooled gain (a minute or two) is eaten by the walk. Self-checkout pools because the walk is short.</div>
+    <div><b>People leave.</b> A long visible snake queue scares customers off even when it moves fast; separate short lines look better and lose fewer walk-ins. The model doesn't count that.</div>
+    <div><b>What this page does not model.</b> Service times are drawn once per customer; real tellers speed up under a visible queue. Treat the ${waits.worst}-minute longest wait as "a few times longer", not a prediction.</div>
+  </div>` });
+
+/* ============ 5. SOURCES — what each supports; the reader can go further without this page ============ */
+P.state("sources", { title: "Sources", group: "Explain", render: () => `
+  <h1>Sources and what each supports</h1>
+  <ol class="ex-src">
+    <li><span class="ex-tag">established</span> Kingman's formula (1961): waiting time grows with the variance of service times; pooling reduces the effect. Any queueing-theory text, e.g. Gross & Harris, <i>Fundamentals of Queueing Theory</i>.</li>
+    <li><span class="ex-tag">established</span> The M/M/c vs c×M/M/1 comparison: one shared queue with c servers always has a lower mean wait than c separate queues at equal load (Smith & Whitt 1981, Bell System Technical Journal).</li>
+    <li><span class="ex-tag">contested</span> Whether customers prefer one queue: Larson (1987) on the psychology of queues; perceived fairness favours the single queue, perceived length does not.</li>
+  </ol>` });
+
+/* ============ 6. HANDOVER — claims, each citing the view that shows it ============ */
+P.explain({ claims: [
+  { text: "The average wait barely changes between the two layouts; the worst wait does.", view: "picture", status: "established" },
+  { text: "The gain comes from nobody being stuck behind one slow customer, not from faster service.", view: "follow", status: "established" },
+  { text: "The single queue loses when tellers have different skills or when walking costs more than waiting.", view: "breaks", status: "established" },
+  { text: "Customers may avoid a long visible snake queue even when it is faster.", view: "breaks", status: "contested" },
+]});
+P.decision("Three tellers, forty customers, one slow customer at 9 minutes: chosen so the effect is visible, not measured from a real branch", "assumed");
+P.question("Is the reader's case about interchangeable servers? If not, the answer flips.");
+P.start();
+</script>
+</body>
+</html>

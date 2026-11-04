@@ -34,7 +34,7 @@ Judged criteria from RUBRIC.md (G1–G10 or P1–P10) plus two that apply to eve
 
 | # | Criterion | 2 looks like |
 |---|---|---|
-| G11 | **Depth at the declared level** | the table above is met for the declared level; claims are marked established / contested / speculative; the boundary is quantified or its unknownness explained |
-| G12 | **Takeaway, first** | the first screen says the answer in the reader's words; every later view says what it adds; the five-minute test is passable from the page alone |
+| G11 | **Depth at the declared level** | DEPTH.md is met for the declared level; claims are marked established / contested / speculative; the boundary is quantified in **real-world units** (a measured number, a cited figure, a threshold an engineer can set), not only in the model's own units, or its unknownness explained |
+| G12 | **Takeaway, first** | scored on the **first screen only**: it says the answer in the reader's words before any framing, control or chart; every later view says what it adds; the five-minute test is passable from the page alone |
 
 Report per run: judged total (/20), G11 + G12 (/4), five-minute (/6), for the skill page and the baseline side by side. The number to watch over versions is the **difference**, per criterion, not the totals.

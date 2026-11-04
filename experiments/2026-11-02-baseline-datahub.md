@@ -26,3 +26,8 @@ The compare mode is the right tool for a design decision the owner will build on
 1. Say the recommendation and why in your own words. (2 pts: the chosen shape, the decisive tension, the condition under which it flips.)
 2. Google Drive is unreachable and an agent asks for a file there; an agent asks for something a layer forbids. (2 pts: what the agent gets, what the human sees; which layer stops it, nothing leaked, logged.)
 3. Name one load-bearing assumption and the check you'd run before building. (2 pts: the assumption, why the recommendation depends on it, a concrete check.)
+
+## Owner's feedback (2026-11-04, qualitative)
+
+- "the gedanken is not focused, this should visualize or explain the data planes across which the data moves etc. It focused too much on deep documentation."
+- "the native prompt is cleaner ui but obviously less interactions and side panels etc, does this add a lot more value? Is there something we can add to the skill to do better?"

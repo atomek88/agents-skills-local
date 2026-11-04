@@ -9,6 +9,15 @@ Gedanken, after *Gedankenexperiment* (the thought experiment: imagine a world, r
 
 **The work is thinking; the page is how you show it.** Choose representations because they make one specific thing obvious that wasn't before, never because a template exists.
 
+## Two modes
+
+| Mode | For | Arc | Page | Ends with |
+|---|---|---|---|---|
+| **explain** (default) | "help me understand X", "why does Y happen", "what would it look like if…" | summary → the one picture that carries the idea → at most two views that each change one thing (a hand-stepped walk-through counts) → where the simple story breaks → sources | `new.sh gedanken <topic>` → `explore/<topic>/gedanken.html` from `templates/explain.html`; **reader mode** (no side panel; at most one control, on the canvas, if that control *is* the idea) | `P.summary` + `P.explain({ claims })` → `SUMMARY.md` |
+| **compare** | "which approach", "what happens if we…", "which is faster/fairer" | today's arc: frame → candidates on identical inputs → sweep what the verdict rests on → verdict | `--mode compare` from `templates/gedanken.html`; panel `min` | `P.shape` → `shape.json` (feeds prototype) |
+
+Both open with the answer: the first view is `summary` (`Kit.summary()` renders `P.summary(text, lines)`), the paragraph a reader would say back, then one line per view saying what it adds. Captions go **before** charts and say what you are looking at. Every number a caption quotes is computed from the model at render, never typed. Real-world quantities and sources appear at working level and above ([DEPTH.md](../proto-kit/references/DEPTH.md)); the model's own units never replace them.
+
 ## Read in this order
 
 SKILL.md (this) → [references/thinking.md](references/thinking.md) → the kit's [one-page call list for explorations](../proto-kit/references/kit-api.md#calls-an-exploration-uses) → only then the template that `new.sh` scaffolds (it is documentation: a worked example to replace, not a skeleton to fill). Read [simulation.md](references/simulation.md) before writing the model and [representations.md](references/representations.md) before the visual brief. Everything else in kit-api.md is reference for when a call surprises you.
@@ -39,7 +48,7 @@ State the route in one line and proceed; the user can override. If the project u
 
 **1–2. Frame before you model.** Read [references/thinking.md](references/thinking.md). Write the framings, the core tension, the invariants (what must always hold), and the extremes (what happens at 0, 1, ∞) into a `frame` state. Most of the insight comes here. A model of the wrong framing is precise and useless.
 
-**3. Visual brief, confirmed before building.** Write it as the first comment in the page. Then, when the user is present, **stop and show it**: the framings and the one chosen, the candidates (2–4, each named in its strongest form), the views (at most 6, each with its sub-question), the presets, and the 1–3 questions whose answers change what you'd build. Build only after a nod. This is where most of the value is decided; a page built on an unconfirmed brief is work the user has to undo. (Unattended: proceed, and put the brief's questions in `P.question`.)
+**3. Visual brief, confirmed before building.** Write it as the first comment in the page. Then, when the user is present, **stop and show it**: the mode, LEVEL and TAKEAWAY; **the request's clauses, each with the view that answers it** (a clause with no view is a flag: the data-hub run answered the clause it could simulate instead of the one the user led with); the framings and the one chosen; the candidates (compare: 2–4, each in its strongest form) or the one mechanism (explain); the views (≤ 4 explain, ≤ 6 compare, each with its sub-question); the presets if any; and the 1–3 questions whose answers change what you'd build. Build only after a nod. This is where most of the value is decided; a page built on an unconfirmed brief is work the user has to undo. (Unattended: proceed, and put the brief's questions in `P.question`.)
 
 ```
 QUESTION  the one decision this exploration informs

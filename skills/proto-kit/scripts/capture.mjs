@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Capture + verify a proto-kit prototype in ONE headless Chrome session (DevTools protocol). Zero npm deps (Node ≥ 22).
  *
- *   node capture.mjs <page.html> [--out <dir>] [--only id1,id2] [--check] [--no-crawl] [--force] [--scale 2] [--timeout <min>] [--view-timeout <s>]
+ *   node capture.mjs <page.html> [--out <dir>] [--only id1,id2] [--check] [--no-crawl] [--force] [--scale 2] [--timeout <min>] [--view-timeout <s>] [--crawl-timeout <s>]
+ *   Every run appends an entry to PROCESS.md beside the page and rewrites SUMMARY.md there (from P.summary / P.explain / decisions / questions).
  *
  *   1. dump    — renders every view off-screen, reads the manifest (render errors included)
  *   2. check   — dangling links, unknown hops (render errors), unreachable screens
@@ -44,22 +45,28 @@ const port = await freePort();
 const profile = mkdtempSync(join(tmpdir(), "pk-chrome-"));
 // software WebGL only when the page uses three.js — it slows every screenshot otherwise
 const gpuFlags = readFileSync(pagePath, "utf8").includes("three.min.js") ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : ["--disable-gpu"];
-const chrome = spawn(findChrome(), ["--headless=new", ...gpuFlags, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars",
-  "--allow-file-access-from-files", "--disable-ipc-flooding-protection", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { detached: true, stdio: "ignore" });
+const chromeArgs = ["--headless=new", ...gpuFlags, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars",
+  "--allow-file-access-from-files", "--disable-ipc-flooding-protection", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"];
+let chrome = spawn(findChrome(), chromeArgs, { detached: true, stdio: "ignore" });
 const shutdown = () => { try { process.kill(-chrome.pid, "SIGKILL"); } catch {} rmSync(profile, { recursive: true, force: true }); };
 process.on("exit", shutdown);
 process.on("SIGINT", () => process.exit(130));
-const minutes = +opt("--timeout", 10), viewTimeout = +opt("--view-timeout", 30) * 1000;
+const minutes = +opt("--timeout", 10), viewTimeout = +opt("--view-timeout", 30) * 1000, crawlTimeout = +opt("--crawl-timeout", Math.max(viewTimeout / 250, 120)) * 1000;
 const watchdog = setTimeout(() => { console.error(`✕ timed out after ${minutes} min (raise with --timeout <min>; a loaded machine can be 10× slower than an idle one)`); process.exit(1); }, minutes * 60000);
 const phase = { t: Date.now(), out: [] }, lap = (name) => { phase.out.push(`${name} ${((Date.now() - phase.t) / 1000).toFixed(1)}s`); phase.t = Date.now(); };
 const withDeadline = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${what} did not settle in ${ms / 1000}s`)), ms))]);
 
 let target;
-for (let i = 0; i < 100 && !target; i++) {
-  try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page"); } catch {}
-  if (!target) await sleep(100);
+const waitTarget = async () => { for (let i = 0; i < 100 && !target; i++) { try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page"); } catch {} if (!target) await sleep(100); } };
+await waitTarget();
+if (!target) {
+  // Chrome occasionally fails to come up right after another instance exited: one relaunch before giving up
+  try { process.kill(-chrome.pid, "SIGKILL"); } catch {}
+  await sleep(1500);
+  chrome = spawn(findChrome(), chromeArgs, { detached: true, stdio: "ignore" });
+  await waitTarget();
 }
-if (!target) { console.error("✕ Chrome did not start"); process.exit(1); }
+if (!target) { console.error("✕ Chrome did not start (twice)"); process.exit(1); }
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 let seq = 0;
@@ -109,6 +116,10 @@ for (const s of manifest.states) for (const e of s.exits) if (e.to && !ids.has(e
 for (const c of manifest.checks || []) if (!c.ok) problems.push(`model check failed${c.preset ? ` @${c.preset}` : ""} · ${c.name}${c.detail ? ` — ${c.detail}` : ""}`);
 if ((manifest.checks || []).length) console.log(`checks: ${manifest.checks.filter((c) => c.ok).length}/${manifest.checks.length} pass (across presets)`);
 const stubs = manifest.states.filter((s) => s.stub).length;
+// fewer, better: the scope the skills ask for; a warning, not a failure
+const views = manifest.states.filter((s) => !s.of && !s.overlay).length;
+if (manifest.lens === "gedanken" && views > 6) console.log(`note: ${views} views; gedanken asks for at most 6 (4 in explain mode). Fewer, better.`);
+if (manifest.captures.length > 40) console.log(`note: ${manifest.captures.length} captures; above 40 the pack stops being something a reader clicks through. Set keyframes, drop presets on views that don't change with them.`);
 console.log(`${manifest.title} · ${manifest.lens} · ${manifest.states.length} states (${stubs} stubs) · ${manifest.scenarios.length} scenarios · ${Object.keys(manifest.graphs || {}).length} visuals · ${manifest.captures.length} captures`);
 
 /* ---------------- 3. crawl: click everything, verify where it lands ---------------- */
@@ -117,8 +128,8 @@ if (!flag("--no-crawl")) {
   exceptions.length = 0;
   await viewport(1440, 900);
   await open({});
-  try { crawl = await withDeadline(evaluate(`(${crawlInPage.toString()})()`), Math.max(viewTimeout * 4, 120000), "crawl"); }
-  catch (e) { console.error(`✕ ${e.message} — the page may await a promise that never settles (P.idle); re-run with --no-crawl to capture anyway`); process.exit(1); }
+  try { crawl = await withDeadline(evaluate(`(${crawlInPage.toString()})()`), crawlTimeout, "crawl"); }
+  catch (e) { console.error(`✕ ${e.message} — raise it with --crawl-timeout <s> (heavy per-step renders, many scenario steps), or the page may await a promise that never settles (P.idle); --no-crawl captures anyway`); process.exit(1); }
   for (const p of crawl.problems) problems.push(`crawl · ${p}`);
   for (const e of exceptions) problems.push(`crawl exception · ${e.split("\n")[0]}`);
   // fixtures (s.of) and overlays are views of a state, not doors; a P.edge target is a declared entry from outside the app
@@ -133,12 +144,36 @@ if (!flag("--no-crawl")) {
   if (unreached.length) console.log(`⚠ ${unreached.length} state(s) never reached by clicking: ${unreached.join(", ")}\n  a user can't get there. Add a door (data-go / data-pk-hash) from a state the crawl reaches, or declare the outside entry with P.edge(from, "${unreached[0]}").`);
   lap("crawl");
 }
-if (problems.length) { console.error(problems.map((p) => `✕ ${p}`).join("\n")); if (!flag("--force")) process.exit(1); }
+if (problems.length) { console.error(problems.map((p) => `✕ ${p}`).join("\n")); if (!flag("--force")) { writeProcess("failed", {}); process.exit(1); } }
 const reachNote = crawl ? ` · ${crawl.reachedWalkable}/${crawl.walkable} states reachable${crawl.unreached.length ? ` (${crawl.unreached.length} URL-only)` : ""}` : "";
 if (flag("--check")) {
+  writeProcess("check", {});
   const out = resolve(opt("--out", defaultOut())); mkdirSync(out, { recursive: true });
   if (crawl) writeFileSync(join(out, "crawl.json"), JSON.stringify(crawl, null, 2));
   console.log(`✓ manifest ok${crawl ? " · navigation verified" : ""}${reachNote} (${phase.out.join(" · ")})`); process.exit(0);
+}
+
+/* ---------------- PROCESS.md and SUMMARY.md beside the page: the record the author would otherwise write by hand ---------------- */
+function writeProcess(phase, extra) {
+  const dir = dirname(pagePath), M = manifest;
+  const lines = [`### ${new Date().toISOString().slice(0, 16).replace("T", " ")} · ${basename(pagePath)} · ${phase}`, "",
+    `- ${M.lens}${M.frame ? ` · ${M.frame}` : ""}${M.panel ? ` · panel ${M.panel}` : ""} · question: ${M.question || "(none)"}`,
+    `- ${M.states.length} states (${stubs} stubs, ${M.states.filter((s) => s.of).length} fixtures) · ${M.scenarios.length} scenarios${M.scenarios.some((s) => s.flow) ? " (flows)" : ""} · ${Object.keys(M.graphs || {}).length} graphs · ${Object.keys(M.charts || {}).length} charts · ${Object.keys(M.params || {}).length} params / ${Object.keys(M.presets || {}).length} presets`,
+    `- checks: ${(M.checks || []).filter((c) => c.ok).length}/${(M.checks || []).length}${(M.checks || []).filter((c) => !c.ok).length ? ` failing: ${(M.checks || []).filter((c) => !c.ok).map((c) => c.name).join("; ")}` : ""}`,
+    crawl ? `- crawl: ${crawl.clicks} clicks · ${crawl.reachedWalkable}/${crawl.walkable} states reachable${crawl.unreached.length ? ` · unreached: ${crawl.unreached.join(", ")}` : ""}${crawl.problems.length ? ` · ${crawl.problems.length} problems` : ""}` : "- crawl: skipped",
+    problems.length ? `- problems: ${problems.slice(0, 5).join(" · ")}` : "- no render errors",
+    extra.captures != null ? `- captures: ${extra.captures}${extra.failed ? `, ${extra.failed} failed` : ""}${extra.clipped ? `, ${extra.clipped} clipped` : ""}` : "",
+    `- decisions: ${M.decisions.filter((d) => d.status === "made").length} made, ${M.decisions.filter((d) => d.status !== "made").length} assumed · questions: ${M.questions.length}${M.stimuli && M.stimuli.length ? ` · stimuli: ${M.stimuli.length}` : ""}`, ""].filter((l) => l !== "");
+  const pf = join(dir, "PROCESS.md");
+  const head = existsSync(pf) ? "" : `# PROCESS — ${M.title}\n\nAppended by capture.mjs on every run (newest last). The thinking (framings, brief, what changed and why) goes above this line, by hand.\n\n---\n\n`;
+  writeFileSync(pf, (existsSync(pf) ? readFileSync(pf, "utf8") : head) + lines.join("\n") + "\n");
+  const S = [`# ${M.title} — summary`, ""];
+  if (M.summary) { S.push(M.summary.text, ""); if (M.summary.lines.length) S.push(...M.summary.lines.map((l) => `- ${l}`), ""); } else S.push("_No P.summary declared; the page should open with the answer in one paragraph._", "");
+  if (M.explain && M.explain.claims.length) S.push("## Claims", "", ...M.explain.claims.map((c) => `- **${c.status || "established"}** · ${c.text}${c.view ? ` _(view: ${c.view})_` : ""}`), "");
+  if (M.shape && M.shape.approach) S.push("## Chosen approach", "", M.shape.approach, "");
+  if (M.decisions.length) S.push("## Decisions", "", ...M.decisions.map((d) => `- ${d.status === "made" ? "" : "assumed: "}${d.text}`), "");
+  if (M.questions.length) S.push("## Open questions", "", ...M.questions.map((q) => `- ${q.text}`), "");
+  writeFileSync(join(dir, "SUMMARY.md"), S.join("\n"));
 }
 
 /* ---------------- 4. capture: one session, views switched in place ---------------- */
@@ -222,6 +257,7 @@ figure{margin:0;background:#fff;border-radius:12px;padding:10px}img{width:100%;d
 <h1>${esc(manifest.title)}</h1><p>${esc(manifest.question)} · <b>${esc(manifest.lens)}</b> · ${shot.length} captures${crawl ? ` · ${crawl.clicks} clicks verified` : ""} · ${esc(manifest.capturedAt.slice(0, 16).replace("T", " "))}</p>
 ${Object.entries(groups).map(([g, cs]) => `<h2>${esc(g)}</h2><div class="g">${cs.map((c) => `<figure><a href="${c.png}"><img src="${c.png}" loading="lazy"></a><figcaption>${esc(c.title)}<br><code>${esc(c.id)}</code></figcaption></figure>`).join("")}</div>`).join("")}`);
 clearTimeout(watchdog);
+writeProcess("capture", { captures: caps.length - failed.length, failed: failed.length, clipped: clippedWarn.length });
 console.log(`✓ ${caps.length - failed.length} PNGs in ${((Date.now() - t0) / 1000).toFixed(1)}s (${phase.out.join(" · ")})${reachNote} → ${relative(process.cwd(), out) || "."}/  (png/ manifest.json${crawl ? " crawl.json" : ""}${manifest.shape ? " shape.json" : ""} contact.html)`);
 process.exit(failed.length ? 1 : 0);
 

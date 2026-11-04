@@ -39,3 +39,8 @@ This is the owner's complaint, measured: the skill wins on rigour (+6 on G1–G1
 1. Say the takeaway in your own words. (2 pts: one pigment at a continuous dose set by one big regulatory locus plus many small ones; "dominant" is what a saturating curve looks like; Punnett is the one-locus special case.)
 2. Where does the simple story break? (2 pts: blue × blue → brown via a hidden carrier with a light background; green/hazel are mid-dose, not a third allele; and brown × brown → blue is *not* a failure.)
 3. What would change your mind? (2 pts: a named observation: a GWAS where one SNP explains nearly all variance; identical twins routinely discordant.)
+
+## Owner's feedback (2026-11-04, qualitative; the script's numeric prompt was skipped)
+
+- "the naked prompt answer is more direct, so the main problem is the depth and complexity selected as well as visually needing to understand the ui/ux to get more useful data in more complex scientific explanations for the gedanken. This should be assumed or measured or asked about."
+- "the skill's ui/ux is too complicated to best portray or visualize the data, needs to simplify, or hide the complexity, show simulations clearly."

@@ -18,7 +18,7 @@
 
   const qid = (t) => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return "q" + (h >>> 0).toString(36); };
   // the data a step shows (hop, payload, rows…) is evidence too — keep the JSON-safe parts in the manifest
-  const STEP_FIELDS = ["hop", "focus", "payload", "payloadTitle", "rows", "rowsTitle", "entity", "badges", "msg", "line", "lines", "vars", "stack", "out", "anaxi"];
+  const STEP_FIELDS = ["hop", "focus", "payload", "payloadTitle", "rows", "rowsTitle", "entity", "badges", "msg", "line", "lines", "vars", "stack", "out", "anaxi", "state", "stimulus", "dur"];
   const stepData = (st, ctx) => {
     const o = {};
     for (const f of STEP_FIELDS) {
@@ -35,19 +35,43 @@
   const P = {
     CAPTURE, DUMP, esc,
     cfg: {}, model: {}, states: {}, order: [], scenarios: {}, scenarioOrder: [], graphs: {},
-    entities: {}, routes: [], edges: [], decisions: [], questions: [], errors: [], actions: {},
+    entities: {}, routes: [], edges: [], decisions: [], questions: [], stimuli: [], errors: [], actions: {},
     charts: {}, codes: {}, zooms: {}, paramDefs: {}, presets: {}, params: {}, _pending: [], _memo: new Map(),
     view: null, _log: [], _inspect: null, _anim: null,
 
     /** cfg: { title, question, lens, frame?, variants?: {A:'name'}, home?, capture?: {width,height}, model?: ()=>({}) } */
     init(cfg) {
       this.cfg = Object.assign({ lens: "concept", capture: { width: 1180, height: 560 } }, cfg);
+      // review panel: "off" (reader: canvas + a thin prev/next bar), "min" (title, now, map), "full" (params, log, harvest). Explorations default to off, prototypes to min.
+      this.cfg.panel = this.cfg.panel || (this.cfg.lens === "gedanken" ? "off" : "min");
+      if (CAPTURE) document.documentElement.classList.add("pk-shot");   // screenshot pass: review-only trays (.pk-sim) hide here, not during the crawl
       const vs = this.cfg.variants ? Object.keys(this.cfg.variants) : [];
       this.variant = vs.includes(qs.get("variant")) ? qs.get("variant") : vs[0] || null;
       this.model = cfg.model ? cfg.model() : {};
       for (const [k, v] of qs) if (k.startsWith("p.")) this.params[k.slice(2)] = isNaN(+v) || v === "" ? v : +v;
       document.documentElement.style.setProperty("--pk-canvas-max", `${this.cfg.capture.width - 80}px`);
       return this;
+    },
+    /** The answer in one paragraph, in the reader's words, plus one line per view saying what it adds. Rendered by Kit.summary(), written to SUMMARY.md by capture. */
+    summary(text, lines = []) { this._summary = { text, lines }; return this; },
+    /** Explain mode's handover: claims, each citing the view that shows it and its status. { claims: [{ text, view, status: "established"|"contested"|"speculative" }] } */
+    explain(def) { this._explain = { claims: [], ...def }; return this; },
+    /** An input that is not a tap: voice, gaze, time, push, network… Rendered in a review-only tray (hidden in screenshots, crawled like a door) and harvested as the input vocabulary.
+     *  opts: { to: stateId, mode, act: "name:arg" } — at least one of to/act. */
+    stimulus(kind, label, opts = {}) { this.stimuli.push({ kind, label, to: opts.to || null, mode: opts.mode || null, act: opts.act || null }); return this; },
+    /** A flow through screens with time: steps [{ state, label?, model?(m)=>m, stimulus?: "voice: say copy", dur?: "600 ms", note? }].
+     *  Each step renders the state inside the device frame with the model so far, under a moments strip; captured as <id>--NN; harvested as a storyboard with a timing table. */
+    flow(id, def) {
+      const steps = def.steps.map((st, i) => ({ label: st.label || st.state, note: st.note || "", state: st.state, stimulus: st.stimulus || null, dur: st.dur || null,
+        apply: (m) => (st.model ? st.model(m) : m) }));
+      return this.scenario(id, { title: def.title || id, desc: def.desc || "", group: def.group || "Flows", keyframes: def.keyframes, flow: true, init: def.init || (() => structuredClone(this.model)), steps,
+        render: (ctx) => {
+          const n = ctx.n, st = n ? steps[n - 1] : null;
+          const strip = `<div class="pk-moments">${steps.map((s, i) => `<span class="${i + 1 === n ? "cur" : i + 1 < n ? "done" : ""}" data-pk-hash="#/s/${id}/${i + 1}">${esc(s.label)}${s.dur ? `<small>${esc(s.dur)}</small>` : ""}</span>`).join("")}</div>`;
+          const stim = st && st.stimulus ? `<div class="pk-stim">⟶ ${esc(st.stimulus)}</div>` : "";
+          const screen = st ? (window.UI ? UI.frame(st.state, ctx.model, { scale: def.scale || 0.8 }) : Kit.stub(st.state)) : `<p class="pk-lede">${esc(def.desc || "Start.")}</p>`;
+          return `${strip}${stim}${screen}`;
+        } });
     },
     /** A view state. def: { title, group?, kind?, stub?, notes?, variants?:bool, render(ctx)=>html, after?(ctx) } */
     /** Re-declaring an id replaces it in place (e.g. a stub from shape.js fleshed out by the page). */
@@ -106,6 +130,8 @@
     setParams(values) { Object.assign(this.params, values); this._memo.clear(); },
     /** Run a scenario to its last step (or step n) under the given params; returns the model. For checks, sweeps, Monte Carlo. */
     runScenario(id, params = this.params, n) {
+      const same = Object.keys(params).every((k) => this.params[k] === params[k]) && Object.keys(this.params).every((k) => params[k] === this.params[k]);
+      if (same) return this.scenarioCtx(id, n ?? this.scenarios[id].steps.length).model;   // same params: use the memo, don't clear it
       const saved = { ...this.params };
       this.setParams(params);
       try { return this.scenarioCtx(id, n ?? this.scenarios[id].steps.length).model; } finally { this.setParams(saved); }
@@ -213,6 +239,8 @@
         else (this.view || CanvasView).render(this, stage, route);
       } catch (e) { this.fail(`render ${location.hash}`, e); stage.innerHTML = `<div class="pk-canvas"><div class="pk-errors">${esc(e.stack || e)}</div></div>`; }
       this._anim = null;
+      if (this.cfg.panel === "off" && !CAPTURE) this.readerNav(stage, route);
+      if (this.stimuli.length && route.type === "state") stage.insertAdjacentHTML("beforeend", `<div class="pk-sim"><span>what the system hears / sees / receives:</span>${this.stimuli.map((s) => `<button ${s.to ? `data-go="${esc(s.to)}"${s.mode ? ` data-mode="${esc(s.mode)}"` : ""}` : ""} ${s.act ? `data-act="${esc(s.act)}"` : ""} data-label="${esc(s.kind)}: ${esc(s.label)}"><i>${esc(s.kind)}</i> ${esc(s.label)}</button>`).join("")}</div>`);
       this.renderPanel(route);
       const sw = $("#pk-sw-label");
       if (sw && this.variant) sw.innerHTML = `${esc(this.cfg.variantLabel || "VARIANT")} ${this.variant} · ${esc(this.cfg.variants[this.variant])}<small>← → to switch</small>`;
@@ -240,9 +268,22 @@
     },
 
     /* ---------------- panel ---------------- */
+    /** Reader mode (panel "off"): a thin bar above the canvas with prev · view · next and a jump list. */
+    readerNav(stage, route) {
+      const ids = [...this.order.filter((id) => !this.states[id].of && !this.states[id].overlay).map((id) => ({ hash: (this.view && this.view.hashFor ? this.view.hashFor(this, id) : `#/${id}`), title: this.states[id].title, key: id })),
+        ...this.scenarioOrder.map((id) => ({ hash: `#/s/${id}/0`, title: `▶ ${this.scenarios[id].title}`, key: `s:${id}` }))];
+      const cur = route.type === "scenario" ? `s:${route.id}` : route.id, i = Math.max(0, ids.findIndex((x) => x.key === cur));
+      const prev = ids[i - 1], next = ids[i + 1];
+      stage.insertAdjacentHTML("afterbegin", `<nav class="pk-reader">
+        <button ${prev ? `data-pk-hash="${esc(prev.hash)}"` : "disabled"}>‹ ${esc(prev ? prev.title : "")}</button>
+        <select data-pk-jump>${ids.map((x) => `<option value="${esc(x.hash)}" ${x.key === cur ? "selected" : ""}>${esc(x.title)}</option>`).join("")}</select>
+        <button ${next ? `data-pk-hash="${esc(next.hash)}"` : "disabled"}>${esc(next ? next.title : "")} ›</button></nav>`);
+    },
     renderPanel(route) {
       const p = $("#pk-panel");
       if (!p || CAPTURE) return;
+      if (this.cfg.panel === "off") { p.style.display = "none"; return; }
+      const min = this.cfg.panel === "min";
       const view = this.view || CanvasView;
       const inbound = this.inbound();
       let now, extra = "";
@@ -272,14 +313,14 @@
         <div style="font-size:12px;color:var(--pk-ink-3)">lens: ${esc(this.cfg.lens)} · ${this.order.length} states · ${this.scenarioOrder.length} scenarios · throwaway prototype</div>
         ${this.cfg.question ? `<div class="pk-q"><b>Question:</b> ${esc(this.cfg.question)}</div>` : ""}
         ${errs}
-        ${Object.keys(this.paramDefs).length ? `<h2>Parameters</h2><div class="pk-box pk-params">${Object.values(this.paramDefs).map((d) => `
+        ${!min && Object.keys(this.paramDefs).length ? `<h2>Parameters</h2><div class="pk-box pk-params">${Object.values(this.paramDefs).map((d) => `
           <label><span>${esc(d.label || d.name)}</span><b>${esc(this.params[d.name])}${esc(d.unit || "")}</b>
-          <input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${esc(this.params[d.name])}" data-pk-param="${esc(d.name)}"></label>`).join("")}
+          ${d.type === "toggle" ? `<input type="checkbox" ${this.params[d.name] ? "checked" : ""} data-pk-param="${esc(d.name)}">` : `<input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${esc(this.params[d.name])}" data-pk-param="${esc(d.name)}">`}</label>`).join("")}
           ${Object.keys(this.presets).length ? `<div class="pk-tabs" style="margin:8px 0 0">${Object.values(this.presets).map((pr) => `<button data-pk-preset="${esc(pr.id)}" class="${Object.entries(pr.values).every(([k, v]) => String(this.params[k]) === String(v)) ? "on" : ""}">${esc(pr.label)}</button>`).join("")}</div>` : ""}</div>` : ""}
         <h2>Now on</h2><div class="pk-box">${now}</div>
         ${extra}
         ${this._inspect ? `<h2>${esc(this._inspect.title)}</h2><div class="pk-box">${this._inspect.html}</div>` : ""}
-        <h2>Interaction log</h2><div class="pk-box pk-log" id="pk-log">${this._log.map((l) => `<div>${esc(l)}</div>`).join("")}</div>
+        ${min ? "" : `<h2>Interaction log</h2><div class="pk-box pk-log" id="pk-log">${this._log.map((l) => `<div>${esc(l)}</div>`).join("")}</div>`}
         <h2>Map — reached from</h2>
         <div class="pk-map">${Object.entries(groups).map(([g, items]) => `<div class="g"><div>${esc(g)}</div>${items.map(([t, id]) => {
           if (t === "scenario") return `<button class="${cur === `s:${id}` ? "cur" : ""}" data-pk-hash="#/s/${id}/0">▶ ${esc(this.scenarios[id].title)}<span class="from">${this.scenarios[id].steps.length} steps</span></button>`;
@@ -290,9 +331,9 @@
         ${this.decisions.length || this.questions.length ? `<h2>Decisions & open questions</h2><div class="pk-box"><ul class="pk-list">
           ${this.decisions.map((d) => `<li class="${d.status === "made" ? "made" : "open"}">${d.status === "made" ? "" : "<b>assumed:</b> "}${esc(d.text)}</li>`).join("")}
           ${this.questions.map((q) => `<li class="open">${esc(q.text)}</li>`).join("")}</ul></div>` : ""}
-        <h2>Harvest</h2><div class="pk-box" style="font-size:12.5px;color:var(--pk-ink-2)">
+        ${min ? "" : `<h2>Harvest</h2><div class="pk-box" style="font-size:12.5px;color:var(--pk-ink-2)">
           <button data-pk-download style="color:var(--pk-accent);font-weight:600">⇩ Download manifest.json</button><br>
-          Every view is a URL. <code>?capture=1</code> hides this panel · <code>?dump=manifest</code> prints the manifest.</div>
+          Every view is a URL. <code>?capture=1</code> hides this panel · <code>?dump=manifest</code> prints the manifest.</div>`}
         <div style="height:70px"></div>`;
     },
 
@@ -357,6 +398,7 @@
         states: this.order.map((id) => { const s = this.states[id]; return { id, title: s.title, group: s.group, kind: s.kind, of: s.of || null, anaxi: s.anaxi || null, zoom: s.zoom || null, overlay: s.overlay || null, stub: !!s.stub, notes: s.notes || "", variants: !!s.variants, exits: this.exitsOf(id, true) }; }),
         scenarios: this.scenarioOrder.map((id) => { const s = this.scenarios[id]; return { id, title: s.title, desc: s.desc || "", group: s.group, anaxi: s.anaxi || null, presets: !!s.presets, steps: s.steps.map((st, i) => { let ctx = null; try { const c = this.scenarioCtx(id, i + 1); ctx = { model: c.model, prev: c.prev, step: st, n: i + 1, total: s.steps.length, params: this.params }; } catch {} return { n: i + 1, label: st.label, note: st.note || "", ...stepData(st, ctx) }; }) }; }),
         anaxi: this.cfg.anaxi || null,
+        panel: this.cfg.panel, summary: this._summary || null, explain: this._explain || null, stimuli: this.stimuli,
         shape: this._shape ? strip({
           schema: "proto-shape/1", question: this.cfg.question || "", anaxi: this.cfg.anaxi || null, ...this._shape,
           graphs: Object.fromEntries((this._shape.graphs || []).map((id) => [id, this.graphs[id]])),
@@ -415,8 +457,9 @@
       document.addEventListener("keydown", (e) => this.onKey(e));
       document.addEventListener("input", (e) => {
         const t = e.target;
-        if (t.dataset.pkParam) { this.setParams({ [t.dataset.pkParam]: +t.value }); history.replaceState(null, "", this.url() + location.hash); this.render(); }
+        if (t.dataset.pkParam) { this.setParams({ [t.dataset.pkParam]: t.type === "checkbox" ? (t.checked ? 1 : 0) : +t.value }); history.replaceState(null, "", this.url() + location.hash); this.render(); }
         if (t.dataset.pkScrub) { this.stopPlay(); this.go(`#/s/${t.dataset.pkScrub}/${t.value}`); }
+        if (t.hasAttribute("data-pk-jump")) this.go(t.value);
       });
       this.render();
       // capture.mjs asks for the rendered height so tall canvases aren't cropped
@@ -510,12 +553,12 @@
         .replace(/: (-?\d+\.?\d*)/g, ': <span class="n">$1</span>')
         .replace(/: (true|false|null)/g, ': <span class="b">$1</span>')}</pre>`;
     },
-    /** rows: array of objects. opts.cols, opts.mark(row, i) => "new" | "gone" | "changed" | "bad" | "warn" | "hl" | "", opts.cells(row, i) => [changed col names] */
+    /** rows: array of objects. opts.cols, opts.mark(row, i) => "new" | "gone" | "changed" | "bad" | "warn" | "hl" | "", opts.cells(row, i) => [changed col names], opts.raw: [cols whose values are HTML (pills, badges) and are not escaped] */
     table(rows, opts = {}) {
       if (!rows.length) return `<div style="color:var(--pk-ink-3);font-size:13px">— no rows —</div>`;
       const cols = opts.cols || Object.keys(rows[0]);
       return `<table class="pk-table"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((r, i) =>
-        `<tr class="${opts.mark ? opts.mark(r, i) : ""}">${cols.map((c) => `<td class="${opts.cells && (opts.cells(r, i) || []).includes(c) ? "chg" : ""}">${esc(r[c] && typeof r[c] === "object" ? JSON.stringify(r[c]) : r[c] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+        `<tr class="${opts.mark ? opts.mark(r, i) : ""}">${cols.map((c) => `<td class="${opts.cells && (opts.cells(r, i) || []).includes(c) ? "chg" : ""}">${(opts.raw || []).includes(c) ? (r[c] ?? "") : esc(r[c] && typeof r[c] === "object" ? JSON.stringify(r[c]) : r[c] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     },
     /** Before/after diff of two row sets by key: inserted rows "new", deleted "gone", updated "changed" with changed cells highlighted. */
     diff(before, after, { key, cols } = {}) {
@@ -555,6 +598,10 @@
     },
     /** Seeded random in [0,1) whose state lives in the model (m.__seed) — deterministic and safe to structuredClone. */
     rand(m) { let t = (m.__seed = (m.__seed + 0x6d2b79f5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; },
+    /** The summary block: P.summary's paragraph and its "what you will see" lines. Put it first on the page. */
+    summary() { const sm = P._summary; if (!sm) return ""; return `<div class="pk-summary"><p>${esc(sm.text)}</p>${sm.lines.length ? `<ul>${sm.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}</div>`; },
+    /** An inline control for one P.param, placed on the canvas next to the picture it changes (the panel stays off). */
+    slider(name) { const d = P.paramDefs[name]; if (!d) return ""; return `<label class="pk-inline-param"><span>${esc(d.label || name)}</span>${d.type === "toggle" ? `<input type="checkbox" ${P.params[name] ? "checked" : ""} data-pk-param="${esc(name)}">` : `<input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${esc(P.params[name])}" data-pk-param="${esc(name)}"><b>${esc(P.params[name])}${esc(d.unit || "")}</b>`}</label>`; },
     stub(title, items = []) {
       return `<div style="margin-bottom:10px"><span class="pk-stub">◇ Stub · next round</span></div><div class="pk-stubnote"><b>${esc(title)}</b>${items.length ? `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}</div>`;
     },

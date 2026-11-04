@@ -47,6 +47,6 @@ const isScreen = (st) => (st.page ? st.page === "screens" : ["screen", "sheet", 
 for (const st of (S.states || []).filter((st) => (st.page ? st.page === page : screens ? isScreen(st) : !isScreen(st)))) {
   const items = [st.notes, ...(st.items || [])].filter(Boolean);
   out.push(`P.state(${j(st.id)}, { title: ${j(st.title || st.id)}, group: ${j(st.group || "From exploration")}, kind: ${j(screens ? st.kind || "screen" : "screen")}, stub: true, notes: ${j(st.notes || "")},
-  render: () => (window.UI ? UI.nav(${j(st.title || st.id)}) + UI.stub(${j(st.title || st.id)}, ${j(items)}) : Kit.stub(${j(st.title || st.id)}, ${j(items)})) });`);
+  render: () => ((window.UI && /iphone|android/.test(P.cfg.frame || "iphone") ? UI.nav(${j(st.title || st.id)}) : "") + (window.UI ? UI.stub(${j(st.title || st.id)}, ${j(items)}) : Kit.stub(${j(st.title || st.id)}, ${j(items)}))) });`);
 }
 process.stdout.write(out.join("\n") + "\n");
