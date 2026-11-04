@@ -25,3 +25,12 @@ Keep from the baselines as idioms: the "short version" box as the first screen; 
 ## Still to do by the owner
 
 The five-minute tests: open each pair for five minutes and answer the three questions in each record. The reviewer's predictions are the hypothesis; your scores are the data. If they match, the rubric's G11/G12 can stand in for you on future rounds; if not, the rubric is wrong where they differ.
+
+## Round 3 (0.7.0, unattended re-runs of two prompts, 2026-11-04)
+
+| Run | Skill before → after (judged · G11+12 · five-min) | Naked (re-scored) | Hand-off before → after |
+|---|---|---|---|
+| genes, explain mode | 18 · 3 · 5 → **20 · 4 · 4** | 15 · 3 · 5 | naked → **naked** |
+| handsfree, flows + stimuli | 19 · 2 · 4 → **18 · 3 · 6** | 14 · 3 · 5 | naked → **skill** |
+
+Handsfree flipped: time and inputs in the prototype were the missing substance, and the reviewer now hands the builder the skill page. Genes did not: explain mode fixed the *form* (summary first, no controls, claims tagged; a perfect judged 20) but the page still explains the model instead of the biology, and the rigour lives off the reader's path (comments, manifest). Records: `2026-11-04-r3-genes.md`, `2026-11-04-r3-handsfree.md`; next changes listed in each.
