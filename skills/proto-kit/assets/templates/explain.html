@@ -49,12 +49,12 @@ const floor = (title, single) => `
   <text x="10" y="18" font-size="13" font-weight="600">${title}</text>
   ${[0, 1, 2].map((t) => `<rect x="300" y="${34 + t * 34}" width="26" height="22" rx="4" fill="#d9822b" opacity=".85"/><text x="313" y="${49 + t * 34}" font-size="10" fill="#fff" text-anchor="middle">T${t + 1}</text>`).join("")}
   ${single
-    ? [0, 1, 2, 3, 4, 5].map((i) => dot(40 + i * 36, 79, "")).join("") + `<text x="40" y="118" font-size="11" fill="#6b6761">one queue: whoever is next goes to whichever teller frees up</text>`
-    : [0, 1, 2].flatMap((t) => [0, 1].map((i) => dot(40 + i * 36, 45 + t * 34, t === 1 ? "stuck" : ""))).join("") + `<circle cx="300" cy="79" r="9" fill="#b3261e"/><text x="40" y="118" font-size="11" fill="#6b6761">a line per teller: the red customer is slow; the two behind are stuck while other lines empty</text>`}`;
+    ? [0, 1, 2, 3, 4, 5].map((i) => dot(40 + i * 36, 79, "")).join("") + `<text x="40" y="142" font-size="11" fill="#6b6761">one queue: whoever is next goes to whichever teller frees up</text>`
+    : [0, 1, 2].flatMap((t) => [0, 1].map((i) => dot(40 + i * 36, 45 + t * 34, t === 1 ? "stuck" : ""))).join("") + `<circle cx="300" cy="79" r="9" fill="#b3261e"/><text x="40" y="142" font-size="11" fill="#6b6761">a line per teller: the red customer is slow; the two behind are stuck while other lines empty</text>`}`;
 P.state("page", { title: "Why one queue feels faster", group: "Explain", render: () => `
   <h1>Why one queue feels faster</h1>
   <div class="ex-answer">${Kit.summary()}</div>
-  <div class="ex-fig"><svg viewBox="0 0 760 130" xmlns="http://www.w3.org/2000/svg"><g>${floor("One queue", true)}</g><g transform="translate(380 0)">${floor("A line per teller", false)}</g></svg>
+  <div class="ex-fig"><svg viewBox="0 0 760 150" xmlns="http://www.w3.org/2000/svg"><g>${floor("One queue", true)}</g><g transform="translate(380 0)">${floor("A line per teller", false)}</g></svg>
     <p class="ex-cap">What you are looking at: the same customers, the same three tellers (T1–T3), the same slow customer in red. On the left the queue flows around the blocked teller; on the right the people behind the slow customer wait while the other lines empty.</p></div>
   <div class="ex-layers">
     <details class="pk-layer"><summary>Why it works, in plain words</summary><div>
