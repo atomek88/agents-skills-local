@@ -2,6 +2,13 @@
 
 Versions before the repo existed are summarised from `docs/DESIGN.md`.
 
+## 0.8.0 — 2026-11-04 (owner feedback on the baselines: informal first)
+
+- **Explain mode is informal first, deeper on request.** One scrolling page, no kit UI: three plain sentences, one simple picture or animation, then collapsed layers (`<details class="pk-layer">`: the mechanism in plain words · the real numbers · where it stops being true · what would change my mind · sources). The user prods to go deeper; the page grows only when depth demands it or the question turns into something to build. New `templates/explain.html` (an animated two-floor example, every number computed).
+- The explain gate is three plain questions: what do you want to be able to say or do afterwards; how far (the idea / enough to use it / the frontier); is there a puzzle you're stuck on. Unattended: assume "the idea" plus the puzzles in the request, and say so on the page.
+- Kit: screenshots open every `<details>` layer and freeze CSS animations (`html.pk-shot`); the reader bar appears only when a page has more than one view.
+- Round 3 recorded: handsfree flipped to the skill with flows and stimuli; genes improved on form, not substance (explains the model, not the biology). The 0.8.0 explain arc puts the mechanism in the domain's words before any model number.
+
 ## 0.7.0 — 2026-11-04 (phase 1 of WHAT_TO_CHANGE, after the baselines)
 
 - **Gedanken has two modes.** `explain` (default): summary first, the one picture, ≤ 2 more views, where the simple story breaks, sources; reader mode (no side panel, at most one control on the canvas); ends with `P.summary` + `P.explain({ claims })`. `compare` (`--mode compare`): the previous arc. New `templates/explain.html` + `model-explain.js` (a worked example whose every number is computed). The brief gate lists the request's clauses with the view that answers each.

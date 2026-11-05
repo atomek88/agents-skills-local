@@ -145,3 +145,11 @@ html.pk-capture *, html.pk-capture *::before, html.pk-capture *::after { animati
 html.pk-shot .pk-sim, html.pk-shot .pk-reader { display:none !important; }
 .pk-inline-param { display:inline-flex; align-items:center; gap:8px; font-size:13px; margin:4px 14px 4px 0; } .pk-inline-param b { font-variant-numeric:tabular-nums; }
 .pk-summary { background:var(--pk-accent-soft); border-radius:14px; padding:14px 18px; margin:0 0 18px; } .pk-summary p { margin:0; font-size:16px; line-height:1.5; } .pk-summary ul { margin:8px 0 0; padding-left:18px; font-size:13.5px; color:var(--pk-ink-2); }
+
+/* explain pages: layers collapsed for the reader, open in the evidence; animations frozen in screenshots */
+details.pk-layer { border-top: 1px solid var(--pk-line); padding: 10px 0; }
+details.pk-layer > summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; }
+details.pk-layer > summary::before { content: "›"; display: inline-block; width: 16px; color: var(--pk-ink-3); transition: transform .15s; }
+details.pk-layer[open] > summary::before { transform: rotate(90deg); }
+details.pk-layer > div { padding: 8px 0 4px 16px; }
+html.pk-shot * { animation-play-state: paused !important; }

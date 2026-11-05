@@ -239,7 +239,8 @@
         else (this.view || CanvasView).render(this, stage, route);
       } catch (e) { this.fail(`render ${location.hash}`, e); stage.innerHTML = `<div class="pk-canvas"><div class="pk-errors">${esc(e.stack || e)}</div></div>`; }
       this._anim = null;
-      if (this.cfg.panel === "off" && !CAPTURE) this.readerNav(stage, route);
+      if (this.cfg.panel === "off" && !CAPTURE && this.order.filter((id) => !this.states[id].of).length + this.scenarioOrder.length > 1) this.readerNav(stage, route);
+      if (CAPTURE) for (const d of stage.querySelectorAll("details")) d.open = true;   // the evidence shows every layer; the reader sees them collapsed
       if (this.stimuli.length && route.type === "state") stage.insertAdjacentHTML("beforeend", `<div class="pk-sim"><span>what the system hears / sees / receives:</span>${this.stimuli.map((s) => `<button ${s.to ? `data-go="${esc(s.to)}"${s.mode ? ` data-mode="${esc(s.mode)}"` : ""}` : ""} ${s.act ? `data-act="${esc(s.act)}"` : ""} data-label="${esc(s.kind)}: ${esc(s.label)}"><i>${esc(s.kind)}</i> ${esc(s.label)}</button>`).join("")}</div>`);
       this.renderPanel(route);
       const sw = $("#pk-sw-label");
