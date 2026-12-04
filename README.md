@@ -17,10 +17,13 @@ uses (for ours, [Anaxi](../anaxi/README.md), through the pack's `anaxi.md`; the 
 Needs Node 22+ and Chrome or Chromium (for capture; set `CHROME_PATH` if it lives somewhere unusual).
 
 ```bash
-git clone https://github.com/atomek88/agents-skills-local.git ~/Professional/mindseye   # any path works
-cd ~/Professional/mindseye && ./install.sh
+git clone https://github.com/atomek88/agents-skills-local.git
+cd agents-skills-local && ./install.sh
 ./selftest.sh   # optional, about 2 minutes
 ```
+
+Clone it wherever you like. `install.sh` links each tool to the folder it runs from, so keep the clone where
+it is afterwards; if you move it, run `./install.sh` again from the new place.
 
 `install.sh` is safe to re-run. It:
 
