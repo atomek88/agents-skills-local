@@ -12,13 +12,28 @@ skills and one browser kit, no build step, no npm dependencies:
 The prototypes are throwaway. The evidence pack is what stays, and it feeds whatever spec process the project
 uses (for ours, [Anaxi](../anaxi/README.md), through the pack's `anaxi.md`; the skills never require it).
 
-## Install (one machine)
+## Install (Claude Code, Codex, OpenCode)
+
+Needs Node 22+ and Chrome or Chromium (for capture; set `CHROME_PATH` if it lives somewhere unusual).
 
 ```bash
-for s in gedanken prototype prototype-harvest; do ln -s ../../Professional/mindseye/skills/$s ~/.claude/skills/$s; done
+git clone https://github.com/atomek88/agents-skills-local.git ~/Professional/mindseye   # any path works
+cd ~/Professional/mindseye && ./install.sh
+./selftest.sh   # optional, about 2 minutes
 ```
 
-Needs Node 22+ and Chrome (for capture). Edits here apply in the next Claude Code session.
+`install.sh` is safe to re-run. It:
+
+| Tool | Skills | Routing text (`hooks/session-start.md`) |
+|---|---|---|
+| Claude Code | symlinks into `~/.claude/skills/` | SessionStart hook in `~/.claude/settings.json` (backup: `.bak`) |
+| Codex | symlinks into `~/.agents/skills/` (and `~/.codex/skills/` if it exists) | block between `<!-- mindseye:start/end -->` in `~/.codex/AGENTS.md` |
+| OpenCode | reads `~/.claude/skills/` and `~/.agents/skills/` | `"instructions"` entry in `~/.config/opencode/opencode.json` (backup: `.bak`) |
+
+The `~/.claude/skills` links are always made, because the skills call their scripts as
+`~/.claude/skills/proto-kit/scripts/…`. `./install.sh --skills-only` makes the links and nothing else.
+Skills are symlinks, so `git pull` updates every tool; start a new session to pick up changes. Codex gets a
+copy of the routing text, so re-run `./install.sh` after the hook text changes.
 
 ## Use
 

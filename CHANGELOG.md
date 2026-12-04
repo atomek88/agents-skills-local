@@ -2,6 +2,11 @@
 
 Versions before the repo existed are summarised from `docs/DESIGN.md`.
 
+## 0.8.1 — 2026-12-04 (portable install)
+
+- `install.sh`: links the four skills into `~/.claude/skills` and `~/.agents/skills` (plus `~/.codex/skills` when present) and adds the routing text for Claude Code (SessionStart hook), Codex (`~/.codex/AGENTS.md` block) and OpenCode (`instructions`). Re-runnable; backs up the JSON configs it edits.
+- The hook text points at the routing table through `~/.claude/skills/proto-kit/…`, so the repo can live at any path.
+
 ## 0.8.0 — 2026-11-04 (owner feedback on the baselines: informal first)
 
 - **Explain mode is informal first, deeper on request.** One scrolling page, no kit UI: three plain sentences, one simple picture or animation, then collapsed layers (`<details class="pk-layer">`: the mechanism in plain words · the real numbers · where it stops being true · what would change my mind · sources). The user prods to go deeper; the page grows only when depth demands it or the question turns into something to build. New `templates/explain.html` (an animated two-floor example, every number computed).
